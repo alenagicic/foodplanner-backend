@@ -1,27 +1,30 @@
-AWSTemplateFormatVersion: '2010-09-09'
+AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Go Lambda with API Gateway
+Description: Go Lambda with API Gateway using provided.al2 runtime and Makefile build
 
 Globals:
   Function:
     Timeout: 10
-    Runtime: provided.al2023
-    Architectures:
-      - x86_64
+    MemorySize: 128
 
 Resources:
   GoLambdaFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: foodplanner-main
+      FunctionName: FoodplannerBackendFunction
+      CodeUri: .
       Handler: bootstrap
-      CodeUri: main/
+      Runtime: provided.al2
+      Architectures:
+        - x86_64
       Events:
         Api:
           Type: Api
           Properties:
             Path: /main
             Method: ANY
+    Metadata:
+      BuildMethod: makefile
 
 Outputs:
   ApiUrl:
