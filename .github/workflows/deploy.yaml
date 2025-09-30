@@ -35,8 +35,10 @@ jobs:
       - name: Deploy with SAM
         run: |
           sam deploy \
-            --stack-name foodplanner-stack \
-            --capabilities CAPABILITY_IAM \
+            --stack-name FoodplannerBackend \
+            --s3-bucket foodplanner-backend-bucket \
             --region eu-north-1 \
+            --capabilities CAPABILITY_IAM \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset
+

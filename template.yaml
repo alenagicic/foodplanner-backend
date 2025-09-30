@@ -13,7 +13,7 @@ Resources:
   GoLambdaFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: Foodplanner - backend
+      FunctionName: main
       Handler: main
       CodeUri: main/
       Events:
