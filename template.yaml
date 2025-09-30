@@ -5,7 +5,7 @@ Description: Go Lambda with API Gateway
 Globals:
   Function:
     Timeout: 10
-    Runtime: go1.x
+    Runtime: provided.al2023
     Architectures:
       - x86_64
 
@@ -13,8 +13,8 @@ Resources:
   GoLambdaFunction:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: main
-      Handler: main
+      FunctionName: foodplanner-main
+      Handler: bootstrap
       CodeUri: main/
       Events:
         Api:
@@ -26,4 +26,4 @@ Resources:
 Outputs:
   ApiUrl:
     Description: "API Gateway endpoint URL for Prod stage"
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/hello"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/main"
