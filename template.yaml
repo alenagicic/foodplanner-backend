@@ -13,6 +13,7 @@ Resources:
     Properties:
       StageName: Prod
       Auth:
+        # Global setting for API key requirement
         ApiKeyRequired: true
 
   ApiKey:
@@ -52,6 +53,7 @@ Resources:
       Architectures:
         - x86_64
       Events:
+        # 1. Base /auth Path (e.g., POST)
         AuthBase: 
           Type: Api
           Properties:
@@ -59,6 +61,8 @@ Resources:
             Path: /auth
             Method: ANY
             ApiKeyRequired: true
+            
+        # 2. Parameterized /auth/{id} Path (e.g., GET/PUT/DELETE)
         AuthResource:
           Type: Api
           Properties:
@@ -66,6 +70,8 @@ Resources:
             Path: /auth/{id}
             Method: ANY
             ApiKeyRequired: true
+            
+        # 3. Base /recipe Path (e.g., POST or List)
         RecipeBase:
           Type: Api
           Properties:
@@ -73,6 +79,8 @@ Resources:
             Path: /recipe
             Method: ANY
             ApiKeyRequired: true
+            
+        # 4. Parameterized /recipe/{id} Path (e.g., GET/PUT/DELETE)
         RecipeResource:
           Type: Api
           Properties:
