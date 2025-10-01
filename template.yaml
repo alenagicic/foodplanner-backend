@@ -13,13 +13,18 @@ Resources:
     Properties:
       StageName: Prod
       Auth:
-        ApiKeyRequired: true  # This is where the API key requirement is set
+        # 1. Global API Key Enforcement: All endpoints in this API require a key
+        ApiKeyRequired: true 
 
   ApiKey:
     Type: AWS::ApiGateway::ApiKey
     Properties:
       Name: FoodplannerApiKey
       Enabled: true
+      # 2. Key Association: Link the generated key to the deployed API stage
+      StageKeys:
+        - RestApiId: !Ref ApiGateway
+          StageName: !Ref ApiGateway.Properties.StageName # Best practice reference
 
   UsagePlan:
     Type: AWS::ApiGateway::UsagePlan
@@ -27,7 +32,7 @@ Resources:
       UsagePlanName: FoodplannerUsagePlan
       ApiStages:
         - ApiId: !Ref ApiGateway
-          Stage: Prod  # Hardcoding stage as 'Prod'
+          Stage: !Ref ApiGateway.Properties.StageName # Consistent stage reference
       Throttle:
         BurstLimit: 100
         RateLimit: 50
@@ -35,6 +40,7 @@ Resources:
   UsagePlanKey:
     Type: AWS::ApiGateway::UsagePlanKey
     Properties:
+      # 3. Key Usage: Link the generated key to the Usage Plan (limits/throttling)
       KeyId: !Ref ApiKey
       KeyType: API_KEY
       UsagePlanId: !Ref UsagePlan
@@ -49,6 +55,7 @@ Resources:
       Architectures:
         - x86_64
       Events:
+        # Note: ApiKeyRequired: true is NOT needed here because it's set globally above.
         AuthBase: 
           Type: Api
           Properties:
@@ -73,6 +80,7 @@ Resources:
             RestApiId: !Ref ApiGateway
             Path: /recipe/{id}
             Method: ANY
+            
     Metadata:
       BuildMethod: makefile
 
@@ -83,4 +91,3 @@ Outputs:
   ApiKey:
     Description: "API Key to access the API"
     Value: !Ref ApiKey
-
