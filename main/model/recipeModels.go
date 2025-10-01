@@ -2,6 +2,7 @@ package model
 
 type RecipeModel struct {
 	Id          string            `json:"id"`
+	Username    string            `json:"username"`
 	Title       string            `json:"title"`
 	Description string            `json:"description"`
 	Content     string            `json:"content"`

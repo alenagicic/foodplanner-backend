@@ -3,84 +3,105 @@ package service
 import (
 	"context"
 	"errors"
-	"main/main/adapter/dynamo"
 	"main/main/model"
+	"time"
 
-	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
-	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
-var tableAuth = "auth"
+func SigninUser(ctx context.Context, incoming model.AuthModel) (string, error) {
 
-func AddUser(ctx context.Context, data model.AuthModel) (model.AuthModel, error) {
-
-	itemToPut, err := attributevalue.MarshalMap(data)
+	lookUp, err := GetUser(ctx, incoming.Username)
 	if err != nil {
-		return model.AuthModel{}, errors.New("failed to marshal Auth DTO: " + err.Error())
+		return "", errors.New("failed to retrieve user, does user exist?")
 	}
 
-	dynamo.Init()
-	err = dynamo.GetAdapter().PutItem(ctx, tableAuth, itemToPut)
+	err = CheckPasswordHash(incoming.Password, lookUp.Password)
 	if err != nil {
-		return model.AuthModel{}, errors.New("dynamo AddUser failed: " + err.Error())
+		return "", errors.New("passwords do not match")
 	}
 
-	return data, nil
+	token, err := GenerateJWTToken(lookUp.Id, lookUp.Username)
+	if err != nil {
+		return "", errors.New("failed to generate jwt token")
+	}
+
+	return token, nil
 }
 
-func GetUser(ctx context.Context, id string) (model.AuthModel, error) {
+func SignupUser(ctx context.Context, incoming model.AuthModel) (string, error) {
 
-	keyToGet := map[string]types.AttributeValue{
-		"Id": &types.AttributeValueMemberS{Value: id},
+	_, err := GetUser(ctx, incoming.Username)
+	if err == nil {
+		return "", errors.New("user already exists")
 	}
 
-	dynamo.Init()
-	result, err := dynamo.GetAdapter().GetItem(ctx, tableAuth, keyToGet)
+	resultHash, err := HashPassword(incoming.Password)
 	if err != nil {
-		return model.AuthModel{}, errors.New("dynamoDB GetUser failed: " + err.Error())
+		return "", errors.New("failed to hash password")
 	}
 
-	if result == nil || len(result) == 0 {
-		return model.AuthModel{}, errors.New("user not found")
+	userModel := model.UserModel{
+		Username: incoming.Username,
+		Password: resultHash,
 	}
 
-	var user model.AuthModel
-	err = attributevalue.UnmarshalMap(result, &user)
+	res, err := AddUser(ctx, userModel)
 	if err != nil {
-		return model.AuthModel{}, errors.New("failed to unmarshal Auth DTO: " + err.Error())
+		return "", errors.New("failed to add user")
 	}
 
-	return user, nil
+	token, err := GenerateJWTToken(res.Id, res.Username)
+	if err != nil {
+		return "", errors.New("failed to generate token, user added.")
+	}
+
+	return token, nil
 }
 
-func UpdateUser(ctx context.Context, data model.AuthModel) (model.AuthModel, error) {
+// --------------------- Helpers ---------------------- //
+var jwtSecret = []byte("foodplanner-backend-secure-jwt-key")
 
-	itemToPut, err := attributevalue.MarshalMap(data)
+func HashPassword(password string) (string, error) {
+	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
-		return model.AuthModel{}, errors.New("failed to marshal updated Auth DTO: " + err.Error())
+		return "", errors.New("failed to hash password: " + err.Error())
 	}
-
-	dynamo.Init()
-	err = dynamo.GetAdapter().PutItem(ctx, tableAuth, itemToPut)
-	if err != nil {
-		return model.AuthModel{}, errors.New("dynamo UpdateUser failed: " + err.Error())
-	}
-
-	return data, nil
+	return string(bytes), nil
 }
 
-func DeleteUser(ctx context.Context, id string) error {
-
-	keyToDelete := map[string]types.AttributeValue{
-		"Id": &types.AttributeValueMemberS{Value: id},
-	}
-
-	dynamo.Init()
-	err := dynamo.GetAdapter().DeleteItem(ctx, tableAuth, keyToDelete)
-
+func CheckPasswordHash(password, hash string) error {
+	err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
 	if err != nil {
-		return errors.New("dynamo DeleteUser failed: " + err.Error())
+		if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return errors.New("invalid password")
+		}
+		return errors.New("error checking password hash: " + err.Error())
 	}
-
 	return nil
+}
+
+func GenerateJWTToken(userID string, username string) (string, error) {
+	expirationTime := time.Now().Add(24 * time.Hour)
+
+	claims := model.AuthClaims{
+		ID:       userID,
+		Username: username,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    "foodplanner-backend",
+			Subject:   userID,
+			ExpiresAt: jwt.NewNumericDate(expirationTime),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	tokenString, err := token.SignedString(jwtSecret)
+	if err != nil {
+		return "", errors.New("failed to sign JWT token: " + err.Error())
+	}
+
+	return tokenString, nil
 }

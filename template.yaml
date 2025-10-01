@@ -8,6 +8,44 @@ Globals:
     MemorySize: 128
 
 Resources:
+  # -----------------------------------------------------------
+  # DYNAMODB TABLES
+  # -----------------------------------------------------------
+
+  UserTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      # Naming tables with the stack name prefix ensures unique names
+      TableName: !Sub "${AWS::StackName}-UserTable"
+      AttributeDefinitions:
+        - AttributeName: username
+          AttributeType: S # String type for the key
+      KeySchema:
+        - AttributeName: username
+          KeyType: HASH # Partition Key (PK)
+      # Use PAY_PER_REQUEST for flexible, on-demand capacity
+      BillingMode: PAY_PER_REQUEST
+
+  RecipeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-RecipeTable"
+      AttributeDefinitions:
+        - AttributeName: username
+          AttributeType: S # String type for Partition Key
+        - AttributeName: title
+          AttributeType: S # String type for Sort Key
+      KeySchema:
+        - AttributeName: username
+          KeyType: HASH # Partition Key (PK)
+        - AttributeName: title
+          KeyType: RANGE # Sort Key (SK) - allows for querying/partial matching starting with the title
+      BillingMode: PAY_PER_REQUEST
+
+  # -----------------------------------------------------------
+  # API GATEWAY RESOURCES
+  # -----------------------------------------------------------
+
   ApiGateway:
     Type: AWS::Serverless::Api
     Properties:
@@ -23,7 +61,7 @@ Resources:
       Enabled: true
       StageKeys:
         - RestApiId: !Ref ApiGateway
-          StageName: "Prod"  # <-- Hardcoded here
+          StageName: "Prod"
 
   UsagePlan:
     Type: AWS::ApiGateway::UsagePlan
@@ -32,7 +70,7 @@ Resources:
       UsagePlanName: FoodplannerUsagePlan
       ApiStages:
         - ApiId: !Ref ApiGateway
-          Stage: "Prod"  # <-- Hardcoded here
+          Stage: "Prod"
       Throttle:
         BurstLimit: 100
         RateLimit: 50
@@ -44,6 +82,10 @@ Resources:
       KeyType: API_KEY
       UsagePlanId: !Ref UsagePlan
 
+  # -----------------------------------------------------------
+  # LAMBDA FUNCTION (GoLambdaFunction)
+  # -----------------------------------------------------------
+
   GoLambdaFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -53,18 +95,41 @@ Resources:
       Runtime: provided.al2
       Architectures:
         - x86_64
+      # CRUCIAL: Add permissions for the Lambda role to interact with DynamoDB
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref UserTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+      # Environment variables to pass table names into the Lambda code
+      Environment:
+        Variables:
+          USER_TABLE_NAME: !Ref UserTable
+          RECIPE_TABLE_NAME: !Ref RecipeTable
       Events:
-        AuthBase: 
+        UserBase: 
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
-            Path: /auth
+            Path: /user
             Method: ANY
-        AuthResource:
+        UserResource:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
-            Path: /auth/{id}
+            Path: /user/{id}
+            Method: ANY
+        AuthSignin:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/signin
+            Method: ANY
+        AuthSignup:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/signup
             Method: ANY
         RecipeBase:
           Type: Api
@@ -78,7 +143,6 @@ Resources:
             RestApiId: !Ref ApiGateway
             Path: /recipe/{id}
             Method: ANY
-            
     Metadata:
       BuildMethod: makefile
 

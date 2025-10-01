@@ -1,10 +1,14 @@
 package model
 
+import "github.com/golang-jwt/jwt/v5"
+
+type AuthClaims struct {
+	ID       string `json:"id"`
+	Username string `json:"username"`
+	jwt.RegisteredClaims
+}
+
 type AuthModel struct {
-	Id          string `json:"id"`
-	Username    string `json:"username"`
-	Password    string `json:"password"`
-	Created     string `json:"created"`
-	LastUpdated string `json:"lastUpdated"`
-	Image       string `json:"image"`
+	Username string `json:"username"`
+	Password string `json:"password"`
 }

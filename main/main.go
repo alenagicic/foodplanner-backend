@@ -14,12 +14,16 @@ import (
 func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 	path := strings.ToLower(req.Path)
 
-	if strings.HasPrefix(path, "/auth") {
-		return handler.AuthHandler(ctx, req)
+	if strings.HasPrefix(path, "/user") {
+		return handler.UserHandler(ctx, req)
 	}
 
 	if strings.HasPrefix(path, "/recipe") {
 		return handler.RecipeHandler(ctx, req)
+	}
+
+	if strings.HasPrefix(path, "/auth") {
+		return handler.AuthHandler(ctx, req)
 	}
 
 	return response.BadRequest("Path did not match any known path")
