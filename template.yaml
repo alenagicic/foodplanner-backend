@@ -13,17 +13,13 @@ Resources:
     Properties:
       StageName: Prod
       Auth:
-        # Global setting for API key requirement
-        ApiKeyRequired: true
+        ApiKeyRequired: true  # This is where the API key requirement is set
 
   ApiKey:
     Type: AWS::ApiGateway::ApiKey
     Properties:
       Name: FoodplannerApiKey
       Enabled: true
-      StageKeys:
-        - RestApiId: !Ref ApiGateway
-          StageName: !Ref ApiGateway.Properties.StageName
 
   UsagePlan:
     Type: AWS::ApiGateway::UsagePlan
@@ -31,7 +27,7 @@ Resources:
       UsagePlanName: FoodplannerUsagePlan
       ApiStages:
         - ApiId: !Ref ApiGateway
-          Stage: !Ref ApiGateway.Properties.StageName
+          Stage: Prod  # Hardcoding stage as 'Prod'
       Throttle:
         BurstLimit: 100
         RateLimit: 50
@@ -53,42 +49,30 @@ Resources:
       Architectures:
         - x86_64
       Events:
-        # 1. Base /auth Path (e.g., POST)
         AuthBase: 
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /auth
             Method: ANY
-            ApiKeyRequired: true
-            
-        # 2. Parameterized /auth/{id} Path (e.g., GET/PUT/DELETE)
         AuthResource:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /auth/{id}
             Method: ANY
-            ApiKeyRequired: true
-            
-        # 3. Base /recipe Path (e.g., POST or List)
         RecipeBase:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /recipe
             Method: ANY
-            ApiKeyRequired: true
-            
-        # 4. Parameterized /recipe/{id} Path (e.g., GET/PUT/DELETE)
         RecipeResource:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /recipe/{id}
             Method: ANY
-            ApiKeyRequired: true
-            
     Metadata:
       BuildMethod: makefile
 
