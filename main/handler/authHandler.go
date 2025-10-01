@@ -2,11 +2,11 @@ package handler
 
 import (
 	"context"
-	"encoding/json" // ⭐️ Added for JSON handling
-	"main/main/dto" // ⭐️ Added for AuthDto struct
+	"encoding/json"
+	"main/main/model"
 	"main/main/response"
 	"main/main/service"
-	"strings" // Added for error checking and comparison
+	"strings"
 
 	"github.com/aws/aws-lambda-go/events"
 )
@@ -32,13 +32,13 @@ func AuthHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 	}
 
 	if req.HTTPMethod == "POST" {
-		var authDto dto.AuthDto
+		var authModel model.AuthModel
 
-		if err := json.Unmarshal([]byte(body), &authDto); err != nil {
+		if err := json.Unmarshal([]byte(body), &authModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
 
-		user, err := service.AddUser(ctx, authDto)
+		user, err := service.AddUser(ctx, authModel)
 		if err != nil {
 			return response.BadRequest("Failed to add user: " + err.Error())
 		}
@@ -50,15 +50,15 @@ func AuthHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 			return response.BadRequest("PUT requires a user ID in the path.")
 		}
 
-		var authDto dto.AuthDto
+		var authModel model.AuthModel
 
-		if err := json.Unmarshal([]byte(body), &authDto); err != nil {
+		if err := json.Unmarshal([]byte(body), &authModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
 
-		authDto.Id = userID
+		authModel.Id = userID
 
-		user, err := service.UpdateUser(ctx, authDto)
+		user, err := service.UpdateUser(ctx, authModel)
 		if err != nil {
 			return response.BadRequest("Failed to update user: " + err.Error())
 		}

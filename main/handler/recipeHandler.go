@@ -3,7 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"main/main/dto"
+	"main/main/model"
 	"main/main/response"
 	"main/main/service"
 	"strings"
@@ -17,13 +17,13 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 	body := req.Body
 
 	if req.HTTPMethod == "POST" {
-		var recipeDto dto.RecipeDto
+		var RecipeModel model.RecipeModel
 
-		if err := json.Unmarshal([]byte(body), &recipeDto); err != nil {
+		if err := json.Unmarshal([]byte(body), &RecipeModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
 
-		recipe, err := service.AddRecipe(ctx, recipeDto)
+		recipe, err := service.AddRecipe(ctx, RecipeModel)
 		if err != nil {
 			return response.BadRequest("Failed to add recipe: " + err.Error())
 		}
@@ -50,15 +50,15 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 			return response.BadRequest("PUT requires a recipe ID in the path.")
 		}
 
-		var recipeDto dto.RecipeDto
+		var RecipeModel model.RecipeModel
 
-		if err := json.Unmarshal([]byte(body), &recipeDto); err != nil {
+		if err := json.Unmarshal([]byte(body), &RecipeModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
 
-		recipeDto.Id = recipeID
+		RecipeModel.Id = recipeID
 
-		recipe, err := service.UpdateRecipe(ctx, recipeDto)
+		recipe, err := service.UpdateRecipe(ctx, RecipeModel)
 		if err != nil {
 			return response.BadRequest("Failed to update recipe: " + err.Error())
 		}

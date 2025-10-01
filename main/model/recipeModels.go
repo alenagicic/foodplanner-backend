@@ -1,6 +1,6 @@
-package dto
+package model
 
-type RecipeDto struct {
+type RecipeModel struct {
 	Id          string            `json:"id"`
 	Title       string            `json:"title"`
 	Description string            `json:"description"`

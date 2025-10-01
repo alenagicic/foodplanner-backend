@@ -1,6 +1,6 @@
-package dto
+package model
 
-type AuthDto struct {
+type AuthModel struct {
 	Id          string `json:"id"`
 	Username    string `json:"username"`
 	Password    string `json:"password"`
