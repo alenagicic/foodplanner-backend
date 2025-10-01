@@ -10,7 +10,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
-var tableRecipe = "recipe"
+var tableRecipe = "FoodplannerBackend-RecipeTable"
 
 func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, error) {
 

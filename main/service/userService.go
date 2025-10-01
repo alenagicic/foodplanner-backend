@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 )
 
-var tableAuth = "auth"
+var tableAuth = "FoodplannerBackend-UserTable"
 
 func AddUser(ctx context.Context, data model.UserModel) (model.UserModel, error) {
 
