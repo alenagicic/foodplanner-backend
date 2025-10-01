@@ -2,45 +2,29 @@ package main
 
 import (
 	"context"
+	"main/main/response"
 	"strings"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
+
+	"main/main/handler"
 )
 
-func authHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	// Your auth logic here
-	return events.APIGatewayProxyResponse{
-		StatusCode: 200,
-		Body:       "Auth Handler Response",
-	}, nil
-}
-
-func recipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
-	// Your recipe logic here
-	return events.APIGatewayProxyResponse{
-		StatusCode: 200,
-		Body:       "Recipe Handler Response",
-	}, nil
-}
-
-func handler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
+func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 	path := strings.ToLower(req.Path)
 
 	if strings.HasPrefix(path, "/auth") {
-		return authHandler(ctx, req)
+		return handler.AuthHandler(ctx, req)
 	}
 
 	if strings.HasPrefix(path, "/recipe") {
-		return recipeHandler(ctx, req)
+		return handler.RecipeHandler(ctx, req)
 	}
 
-	return events.APIGatewayProxyResponse{
-		StatusCode: 404,
-		Body:       "Not Found",
-	}, nil
+	return response.BadRequest("Path did not match any known path")
 }
 
 func main() {
-	lambda.Start(handler)
+	lambda.Start(mainHandler)
 }

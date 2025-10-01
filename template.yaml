@@ -8,6 +8,40 @@ Globals:
     MemorySize: 128
 
 Resources:
+  ApiGateway:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Auth:
+        ApiKeyRequired: true
+
+  ApiKey:
+    Type: AWS::ApiGateway::ApiKey
+    Properties:
+      Name: FoodplannerApiKey
+      Enabled: true
+      StageKeys:
+        - RestApiId: !Ref ApiGateway
+          StageName: !Ref ApiGateway.Properties.StageName
+
+  UsagePlan:
+    Type: AWS::ApiGateway::UsagePlan
+    Properties:
+      UsagePlanName: FoodplannerUsagePlan
+      ApiStages:
+        - ApiId: !Ref ApiGateway
+          Stage: !Ref ApiGateway.Properties.StageName
+      Throttle:
+        BurstLimit: 100
+        RateLimit: 50
+
+  UsagePlanKey:
+    Type: AWS::ApiGateway::UsagePlanKey
+    Properties:
+      KeyId: !Ref ApiKey
+      KeyType: API_KEY
+      UsagePlanId: !Ref UsagePlan
+
   GoLambdaFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -18,15 +52,42 @@ Resources:
       Architectures:
         - x86_64
       Events:
-        Api:
+        AuthBase: 
           Type: Api
           Properties:
-            Path: /main
+            RestApiId: !Ref ApiGateway
+            Path: /auth
             Method: ANY
+            ApiKeyRequired: true
+        AuthResource:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/{id}
+            Method: ANY
+            ApiKeyRequired: true
+        RecipeBase:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /recipe
+            Method: ANY
+            ApiKeyRequired: true
+        RecipeResource:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /recipe/{id}
+            Method: ANY
+            ApiKeyRequired: true
+            
     Metadata:
       BuildMethod: makefile
 
 Outputs:
   ApiUrl:
     Description: "API Gateway endpoint URL for Prod stage"
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/main"
+    Value: !Sub "https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
+  ApiKey:
+    Description: "API Key to access the API"
+    Value: !Ref ApiKey

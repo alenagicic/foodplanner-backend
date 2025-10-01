@@ -11,7 +11,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 )
 
-// Grab from env. later
 const region = "eu-north-1"
 
 type DatabaseAdapter struct {
@@ -42,16 +41,16 @@ func GetAdapter() *DatabaseAdapter {
 	return adapter
 }
 
-func (d *DatabaseAdapter) PutItem(table string, item map[string]types.AttributeValue) error {
-	_, err := d.client.PutItem(context.Background(), &dynamodb.PutItemInput{
+func (d *DatabaseAdapter) PutItem(ctx context.Context, table string, item map[string]types.AttributeValue) error {
+	_, err := d.client.PutItem(ctx, &dynamodb.PutItemInput{
 		TableName: aws.String(table),
 		Item:      item,
 	})
 	return err
 }
 
-func (d *DatabaseAdapter) GetItem(table string, key map[string]types.AttributeValue) (map[string]types.AttributeValue, error) {
-	out, err := d.client.GetItem(context.Background(), &dynamodb.GetItemInput{
+func (d *DatabaseAdapter) GetItem(ctx context.Context, table string, key map[string]types.AttributeValue) (map[string]types.AttributeValue, error) {
+	out, err := d.client.GetItem(ctx, &dynamodb.GetItemInput{
 		TableName: aws.String(table),
 		Key:       key,
 	})
@@ -61,8 +60,8 @@ func (d *DatabaseAdapter) GetItem(table string, key map[string]types.AttributeVa
 	return out.Item, nil
 }
 
-func (d *DatabaseAdapter) DeleteItem(table string, key map[string]types.AttributeValue) error {
-	_, err := d.client.DeleteItem(context.Background(), &dynamodb.DeleteItemInput{
+func (d *DatabaseAdapter) DeleteItem(ctx context.Context, table string, key map[string]types.AttributeValue) error {
+	_, err := d.client.DeleteItem(ctx, &dynamodb.DeleteItemInput{
 		TableName: aws.String(table),
 		Key:       key,
 	})
