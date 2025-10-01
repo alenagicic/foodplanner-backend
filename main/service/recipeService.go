@@ -19,6 +19,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 		return model.RecipeModel{}, errors.New("failed to marshal recipe DTO: " + err.Error())
 	}
 
+	dynamo.Init()
 	err = dynamo.GetAdapter().PutItem(ctx, tableRecipe, itemToPut)
 	if err != nil {
 		return model.RecipeModel{}, errors.New("dynamo post failed: " + err.Error())
