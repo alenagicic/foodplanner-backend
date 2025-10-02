@@ -13,15 +13,16 @@ import (
 
 func UserHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 
-	userID := req.PathParameters["id"]
+	userToken, err := service.CheckToken(req)
+	if err != nil {
+		return response.BadRequest("token validation failed")
+	}
+
 	body := req.Body
 
 	if req.HTTPMethod == "GET" {
-		if userID == "" {
-			return response.BadRequest("GET requires a user ID for retrieval.")
-		}
 
-		user, err := service.GetUser(ctx, userID)
+		user, err := service.GetUser(ctx, userToken.Username)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
 				return response.NotFound("User not found.")
@@ -46,17 +47,15 @@ func UserHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 	}
 
 	if req.HTTPMethod == "PUT" {
-		if userID == "" {
-			return response.BadRequest("PUT requires a user ID in the path.")
-		}
 
 		var UserModel model.UserModel
+
+		UserModel.Id = userToken.Id
+		UserModel.Username = userToken.Username
 
 		if err := json.Unmarshal([]byte(body), &UserModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
-
-		UserModel.Id = userID
 
 		user, err := service.UpdateUser(ctx, UserModel)
 		if err != nil {
@@ -66,11 +65,8 @@ func UserHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 	}
 
 	if req.HTTPMethod == "DELETE" {
-		if userID == "" {
-			return response.BadRequest("DELETE requires a user ID in the path.")
-		}
 
-		err := service.DeleteUser(ctx, userID)
+		err := service.DeleteUser(ctx, userToken.Username)
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
 				return response.NotFound("User not found for deletion.")

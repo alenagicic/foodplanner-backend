@@ -30,7 +30,7 @@ func AuthHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 	}
 
 	if req.HTTPMethod == "POST" && req.Path == "/auth/signup" {
-		res, err := service.SigninUser(ctx, model)
+		res, err := service.SignupUser(ctx, model)
 		if err != nil {
 			return response.BadRequest("Failed")
 		}

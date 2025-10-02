@@ -109,12 +109,6 @@ Resources:
             RestApiId: !Ref ApiGateway
             Path: /user
             Method: ANY
-        UserResource:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiGateway
-            Path: /user/{id}
-            Method: ANY
         AuthSignin:
           Type: Api
           Properties:

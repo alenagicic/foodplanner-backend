@@ -13,6 +13,11 @@ import (
 
 func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 
+	userToken, err := service.CheckToken(req)
+	if err != nil {
+		return response.BadRequest("token validation failed")
+	}
+
 	recipeID := req.PathParameters["id"]
 	body := req.Body
 
@@ -22,6 +27,8 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 		if err := json.Unmarshal([]byte(body), &RecipeModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
+
+		RecipeModel.Username = userToken.Username
 
 		recipe, err := service.AddRecipe(ctx, RecipeModel)
 		if err != nil {
@@ -55,6 +62,8 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 		if err := json.Unmarshal([]byte(body), &RecipeModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
+
+		RecipeModel.Username = userToken.Username
 
 		RecipeModel.Id = recipeID
 

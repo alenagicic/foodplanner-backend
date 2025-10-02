@@ -8,11 +8,19 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/google/uuid"
 )
 
 var tableRecipe = "FoodplannerBackend-RecipeTable"
 
 func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, error) {
+
+	newUUID, err := uuid.NewRandom()
+	if err != nil {
+		return model.RecipeModel{}, errors.New("failed to generate UUID: " + err.Error())
+	}
+
+	data.Id = newUUID.String()
 
 	itemToPut, err := attributevalue.MarshalMap(data)
 	if err != nil {

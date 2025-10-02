@@ -34,7 +34,7 @@ func AddUser(ctx context.Context, data model.UserModel) (model.UserModel, error)
 func GetUser(ctx context.Context, id string) (model.UserModel, error) {
 
 	keyToGet := map[string]types.AttributeValue{
-		"Id": &types.AttributeValueMemberS{Value: id},
+		"username": &types.AttributeValueMemberS{Value: id},
 	}
 
 	dynamo.Init()
@@ -75,7 +75,7 @@ func UpdateUser(ctx context.Context, data model.UserModel) (model.UserModel, err
 func DeleteUser(ctx context.Context, id string) error {
 
 	keyToDelete := map[string]types.AttributeValue{
-		"Id": &types.AttributeValueMemberS{Value: id},
+		"username": &types.AttributeValueMemberS{Value: id},
 	}
 
 	dynamo.Init()
