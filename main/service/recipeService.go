@@ -31,7 +31,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 func DeleteRecipe(ctx context.Context, id string) error {
 
 	keyToDelete := map[string]types.AttributeValue{
-		"Id": &types.AttributeValueMemberS{Value: id},
+		"username": &types.AttributeValueMemberS{Value: id},
 	}
 
 	dynamo.Init()
@@ -63,7 +63,7 @@ func UpdateRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeMode
 func GetRecipe(ctx context.Context, id string) (model.RecipeModel, error) {
 
 	keyToGet := map[string]types.AttributeValue{
-		"Id": &types.AttributeValueMemberS{Value: id},
+		"username": &types.AttributeValueMemberS{Value: id},
 	}
 
 	dynamo.Init()

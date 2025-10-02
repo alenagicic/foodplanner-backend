@@ -31,15 +31,11 @@ Resources:
     Properties:
       TableName: !Sub "${AWS::StackName}-RecipeTable"
       AttributeDefinitions:
-        - AttributeName: username
-          AttributeType: S # String type for Partition Key
-        - AttributeName: title
-          AttributeType: S # String type for Sort Key
+        - AttributeName: id
+          AttributeType: S
       KeySchema:
-        - AttributeName: username
-          KeyType: HASH # Partition Key (PK)
-        - AttributeName: title
-          KeyType: RANGE # Sort Key (SK) - allows for querying/partial matching starting with the title
+        - AttributeName: id
+          KeyType: HASH
       BillingMode: PAY_PER_REQUEST
 
   # -----------------------------------------------------------

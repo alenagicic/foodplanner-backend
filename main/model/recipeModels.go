@@ -1,11 +1,11 @@
 package model
 
 type RecipeModel struct {
-	Id          string            `json:"id"`
-	Username    string            `json:"username"`
-	Title       string            `json:"title"`
-	Description string            `json:"description"`
-	Content     string            `json:"content"`
-	Tag         map[string]string `json:"tag"`
-	Image       map[string]string `json:"image"`
+	Id          string            `json:"id" dynamodbav:"id"`
+	Username    string            `json:"username" dynamodbav:"username"`
+	Title       string            `json:"title" dynamodbav:"title"`
+	Description string            `json:"description" dynamodbav:"description"`
+	Content     string            `json:"content" dynamodbav:"content"`
+	Tag         map[string]string `json:"tag" dynamodbav:"tag"`
+	Image       map[string]string `json:"image" dynamodbav:"image"`
 }

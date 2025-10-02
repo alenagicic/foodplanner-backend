@@ -1,0 +1,38 @@
+{
+  "resource": "/recipe",
+  "path": "/recipe",
+  "httpMethod": "POST",
+  "headers": {
+    "Accept": "*/*",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Content-Type": "application/json",
+    "Host": "api.example.com",
+    "User-Agent": "PostmanRuntime/7.28.0",
+    "X-Forwarded-For": "192.0.2.1"
+  },
+  "multiValueHeaders": {
+    "Accept": [
+      "*/*"
+    ],
+    "Content-Type": [
+      "application/json"
+    ]
+  },
+  "queryStringParameters": null,
+  "multiValueQueryStringParameters": null,
+  "pathParameters": null,
+  "stageVariables": null,
+  "requestContext": {
+    "resourceId": "123456",
+    "apiId": "abcdefg123",
+    "resourcePath": "/users",
+    "httpMethod": "POST",
+    "identity": {
+      "sourceIp": "192.0.2.1"
+    },
+    "accountId": "123456789012",
+    "stage": "Prod"
+  },
+  "body": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\"\n}",
+  "isBase64Encoded": false
+}
