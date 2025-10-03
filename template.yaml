@@ -180,3 +180,4 @@ Outputs:
   ImageBucketName: # Output for the bucket name
     Description: "S3 Bucket Name for image uploads"
     Value: !Ref ImageUploadBucket
+
