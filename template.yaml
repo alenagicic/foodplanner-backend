@@ -122,7 +122,7 @@ Resources:
             TableName: !Ref UserTable
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable
-        - S3ReadWritePolicy:
+        - S3CrudPolicy: # <-- Policy name corrected from S3ReadWritePolicy to S3CrudPolicy
             BucketName: !Ref ImageUploadBucket
 
       Environment:
