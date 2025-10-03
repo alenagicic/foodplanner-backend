@@ -43,7 +43,9 @@ Resources:
   ImageUploadBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub "${AWS::StackName}-image-uploads-${AWS::Region}"
+      # FIX: Changed naming convention to guarantee all lowercase characters 
+      # using a fixed prefix and the unique Account ID.
+      BucketName: !Sub "foodplanner-backend-images-${AWS::AccountId}" 
       CorsConfiguration:
         CorsRules:
           - AllowedHeaders:
@@ -122,7 +124,7 @@ Resources:
             TableName: !Ref UserTable
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable
-        - S3CrudPolicy: # <-- Policy name corrected from S3ReadWritePolicy to S3CrudPolicy
+        - S3CrudPolicy: # Policy corrected in last iteration
             BucketName: !Ref ImageUploadBucket
 
       Environment:
@@ -180,4 +182,3 @@ Outputs:
   ImageBucketName: # Output for the bucket name
     Description: "S3 Bucket Name for image uploads"
     Value: !Ref ImageUploadBucket
-
