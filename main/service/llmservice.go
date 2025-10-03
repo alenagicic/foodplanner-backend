@@ -42,14 +42,14 @@ type Response struct {
 }
 
 const (
-	DefaultModelID     = "anthropic.claude-3-haiku-20240307-v1"
+	DefaultModelID     = "amazon.titan-text-lite-v1"
 	AnthropicVersion   = "bedrock-2023-05-31"
 	DefaultMaxTokens   = 500
 	DefaultTemperature = 0.1
 )
 
 func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
+	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion("eu-north-1"))
 	if err != nil {
 		return "", fmt.Errorf("failed to load AWS configuration: %w", err)
 	}

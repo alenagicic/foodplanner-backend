@@ -102,7 +102,7 @@ Resources:
             Effect: Allow
             Action: 
               - bedrock:InvokeModel # Allows the Lambda to call Bedrock models
-            Resource: !Sub "arn:aws:bedrock:eu-north-1::foundation-model/anthropic.claude-3-haiku-20240307-v1:0:200k"
+            Resource: arn:aws:bedrock:eu-north-1::foundation-model/amazon.titan-text-lite-v1
             
       # Environment variables to pass table names into the Lambda code
       Environment:
