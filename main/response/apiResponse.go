@@ -8,18 +8,42 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 )
 
+const allowOrigin = "http://localhost:5173"
+
+var corsHeaders = map[string]string{
+	"Access-Control-Allow-Origin":      allowOrigin,
+	"Access-Control-Allow-Methods":     "GET, POST, PUT, DELETE, OPTIONS",
+	"Access-Control-Allow-Headers":     "Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Amz-User-Agent",
+	"Access-Control-Max-Age":           "86400",
+}
+
+func applyCORSHeaders(baseHeaders map[string]string) map[string]string {
+	baseHeaders["Access-Control-Allow-Origin"] = allowOrigin
+	return baseHeaders
+}
+
+func Options() (events.APIGatewayProxyResponse, error) {
+	return events.APIGatewayProxyResponse{
+		StatusCode: http.StatusOK,
+		Headers:    corsHeaders,
+		Body:       "",
+	}, nil
+}
+
 func JSON(status int, body interface{}) (events.APIGatewayProxyResponse, error) {
 	jsonBody, err := json.Marshal(body)
 	if err != nil {
 		return Error(http.StatusInternalServerError, "failed to marshal response")
 	}
 
+	headers := map[string]string{
+		"Content-Type": "application/json",
+	}
+
 	return events.APIGatewayProxyResponse{
 		StatusCode: status,
-		Headers: map[string]string{
-			"Content-Type": "application/json",
-		},
-		Body: string(jsonBody),
+		Headers:    applyCORSHeaders(headers),
+		Body:       string(jsonBody),
 	}, nil
 }
 
@@ -34,7 +58,7 @@ func Created(body interface{}) (events.APIGatewayProxyResponse, error) {
 func NoContent() (events.APIGatewayProxyResponse, error) {
 	return events.APIGatewayProxyResponse{
 		StatusCode: http.StatusNoContent,
-		Headers:    map[string]string{},
+		Headers:    applyCORSHeaders(map[string]string{}),
 		Body:       "",
 	}, nil
 }
@@ -54,6 +78,6 @@ func NotFound(message string) (events.APIGatewayProxyResponse, error) {
 }
 
 func InternalError(err error) (events.APIGatewayProxyResponse, error) {
-	fmt.Println("Internal error:", err) // Logs the actual error
+	fmt.Println("Internal error:", err)
 	return Error(http.StatusInternalServerError, "internal server error")
 }

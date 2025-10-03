@@ -14,6 +14,10 @@ import (
 func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 	path := strings.ToLower(req.Path)
 
+	if req.HTTPMethod == "OPTIONS" {
+		return response.Options()
+	}
+
 	if strings.HasPrefix(path, "/user") {
 		return handler.UserHandler(ctx, req)
 	}
