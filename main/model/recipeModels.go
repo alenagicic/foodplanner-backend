@@ -7,5 +7,11 @@ type RecipeModel struct {
 	Description string            `json:"description" dynamodbav:"description"`
 	Content     string            `json:"content" dynamodbav:"content"`
 	Tag         map[string]string `json:"tag" dynamodbav:"tag"`
-	Image       map[string]string `json:"image" dynamodbav:"image"`
+}
+
+type RecipeModelGen struct {
+	Title       string            `json:"title" dynamodbav:"title"`
+	Description string            `json:"description" dynamodbav:"description"`
+	Content     string            `json:"content" dynamodbav:"content"`
+	Tag         map[string]string `json:"tag" dynamodbav:"tag"`
 }
