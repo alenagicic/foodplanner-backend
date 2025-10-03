@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -20,7 +19,7 @@ func initS3(ctx context.Context) error {
 		return nil
 	}
 
-	imageBucketName = os.Getenv("IMAGE_BUCKET_NAME")
+	imageBucketName = "foodplanner-backend-images-392670749331"
 	if imageBucketName == "" {
 		return errors.New("environment variable IMAGE_BUCKET_NAME is not set")
 	}

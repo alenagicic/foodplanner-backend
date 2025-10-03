@@ -37,7 +37,7 @@ Resources:
       BillingMode: PAY_PER_REQUEST
 
   # -----------------------------------------------------------
-  # S3 BUCKET FOR IMAGE UPLOADS (NEW)
+  # S3 BUCKET FOR IMAGE UPLOADS (CORS configured with explicit origin)
   # -----------------------------------------------------------
 
   ImageUploadBucket:
@@ -46,6 +46,7 @@ Resources:
       # FIX: Changed naming convention to guarantee all lowercase characters 
       # using a fixed prefix and the unique Account ID.
       BucketName: !Sub "foodplanner-backend-images-${AWS::AccountId}" 
+      # S3 CORS is now restricted to http://localhost:5173
       CorsConfiguration:
         CorsRules:
           - AllowedHeaders:
@@ -55,14 +56,16 @@ Resources:
               - PUT
               - POST
               - HEAD
+            # START FIX: Explicit origin for local development
             AllowedOrigins:
-              - '*' # Allows http://localhost:5173 and any other origin
+              - 'http://localhost:5173' 
+            # END FIX
             ExposedHeaders:
               - ETag # Useful for verifying the upload
             MaxAge: '3000'
 
   # -----------------------------------------------------------
-  # API GATEWAY RESOURCES
+  # API GATEWAY RESOURCES (CORS restricted with explicit origin)
   # -----------------------------------------------------------
 
   ApiGateway:
@@ -71,10 +74,14 @@ Resources:
       StageName: Prod
       Auth:
         ApiKeyRequired: true
+      # FIX: CORS headers and methods made explicit/strict for security and reliability.
       Cors:
-        AllowHeaders: "'*'"
-        AllowMethods: "'*'"
-        AllowOrigin: "'*'" # Allows local development (http://localhost:5173)
+        # Crucially includes X-Api-Key and standard AWS/browser headers for reliable preflight success
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Amz-User-Agent'"
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'" # Must explicitly allow OPTIONS
+        # START FIX: Explicit origin for local development
+        AllowOrigin: "'http://localhost:5173'" 
+        # END FIX
       # --------------------------------------
 
   ApiKey:
@@ -124,7 +131,7 @@ Resources:
             TableName: !Ref UserTable
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable
-        - S3CrudPolicy: # Policy corrected in last iteration
+        - S3CrudPolicy: 
             BucketName: !Ref ImageUploadBucket
 
       Environment:

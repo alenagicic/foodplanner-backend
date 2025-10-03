@@ -56,7 +56,7 @@ func MiscelHandler(ctx context.Context, event events.APIGatewayProxyRequest) (ev
 		return response.BadRequest(fmt.Sprintf("Failed to generate presigned URL: %v", err))
 	}
 
-	bucketName := "something"
+	bucketName := "foodplanner-backend-images-392670749331"
 
 	payload := PresignedUrlResponse{
 		UploadUrl: uploadUrl,
