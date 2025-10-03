@@ -101,9 +101,9 @@ Resources:
         - Statement:
             Effect: Allow
             Action: 
-              - bedrock:InvokeModel # Allows the Lambda to call Bedrock models
-            Resource: arn:aws:bedrock:eu-north-1::foundation-model/amazon.titan-text-lite-v1
-            
+              - bedrock:InvokeModel
+            Resource: arn:aws:bedrock:eu-north-1::foundation-model/deepseek.v3-v1:0
+
       # Environment variables to pass table names into the Lambda code
       Environment:
         Variables:
