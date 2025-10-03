@@ -140,8 +140,8 @@ Resources:
             RestApiId: !Ref ApiGateway
             Path: /recipe/{id}
             Method: ANY
-      Metadata:
-        BuildMethod: makefile
+    Metadata:
+      BuildMethod: makefile
 
 Outputs:
   ApiUrl:
