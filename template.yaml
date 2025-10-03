@@ -54,13 +54,13 @@ Resources:
               - POST
               - HEAD
             AllowedOrigins:
-              - 'http://localhost:5173' 
+              - 'http://localhost:5173'
             ExposedHeaders:
               - ETag
             MaxAge: '3000'
 
   # -----------------------------------------------------------
-  # API GATEWAY RESOURCE (CORS REMOVED — handled in Lambda)
+  # API GATEWAY RESOURCE (NO CORS here; handled in Lambda)
   # -----------------------------------------------------------
 
   ApiGateway:
@@ -100,8 +100,7 @@ Resources:
       UsagePlanId: !Ref UsagePlan
 
   # -----------------------------------------------------------
-  # LAMBDA FUNCTION — EVENTS mapped to API paths
-  # CORS is handled inside the Lambda manually.
+  # LAMBDA FUNCTION
   # -----------------------------------------------------------
 
   GoLambdaFunction:
@@ -126,43 +125,104 @@ Resources:
           USER_TABLE_NAME: !Ref UserTable
           RECIPE_TABLE_NAME: !Ref RecipeTable
           IMAGE_BUCKET_NAME: !Ref ImageUploadBucket
+
       Events:
-        UserBase: 
+        # ---- /user ----
+        UserBase:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /user
             Method: ANY
+        UserOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /user
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
+        # ---- /auth/signin ----
         AuthSignin:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /auth/signin
             Method: ANY
+        AuthSigninOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/signin
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
+        # ---- /auth/signup ----
         AuthSignup:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /auth/signup
             Method: ANY
+        AuthSignupOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/signup
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
+        # ---- /recipe ----
         RecipeBase:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /recipe
             Method: ANY
+        RecipeOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /recipe
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
+        # ---- /recipe/{id} ----
         RecipeResource:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /recipe/{id}
             Method: ANY
+        RecipeResourceOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /recipe/{id}
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
+        # ---- /presigned ----
         ReturnPresigned:
           Type: Api
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /presigned
             Method: ANY
+        ReturnPresignedOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /presigned
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
     Metadata:
       BuildMethod: makefile
 
