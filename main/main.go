@@ -26,6 +26,10 @@ func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 		return handler.AuthHandler(ctx, req)
 	}
 
+	if strings.HasPrefix(path, "/presigned") {
+		return handler.MiscelHandler(ctx, req)
+	}
+
 	return response.BadRequest("Path did not match any known path")
 }
 

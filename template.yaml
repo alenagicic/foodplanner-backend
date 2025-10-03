@@ -4,8 +4,8 @@ Description: Go Lambda with API Gateway using provided.al2 runtime and Makefile 
 
 Globals:
   Function:
-    Timeout: 30 # Increased timeout for potential AI calls (recommend 30s)
-    MemorySize: 256 # Slightly increased memory for Go/SDK/AI processing
+    Timeout: 30
+    MemorySize: 256
     
 Resources:
   # -----------------------------------------------------------
@@ -37,6 +37,29 @@ Resources:
       BillingMode: PAY_PER_REQUEST
 
   # -----------------------------------------------------------
+  # S3 BUCKET FOR IMAGE UPLOADS (NEW)
+  # -----------------------------------------------------------
+
+  ImageUploadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${AWS::StackName}-image-uploads-${AWS::Region}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - '*'
+            AllowedMethods:
+              - GET
+              - PUT
+              - POST
+              - HEAD
+            AllowedOrigins:
+              - '*' # Allows http://localhost:5173 and any other origin
+            ExposedHeaders:
+              - ETag # Useful for verifying the upload
+            MaxAge: '3000'
+
+  # -----------------------------------------------------------
   # API GATEWAY RESOURCES
   # -----------------------------------------------------------
 
@@ -46,6 +69,11 @@ Resources:
       StageName: Prod
       Auth:
         ApiKeyRequired: true
+      Cors:
+        AllowHeaders: "'*'"
+        AllowMethods: "'*'"
+        AllowOrigin: "'*'" # Allows local development (http://localhost:5173)
+      # --------------------------------------
 
   ApiKey:
     Type: AWS::ApiGateway::ApiKey
@@ -89,26 +117,19 @@ Resources:
       Runtime: provided.al2
       Architectures:
         - x86_64
-      # CRUCIAL: Add permissions for the Lambda role to interact with services
       Policies:
-        # Policy 1: DynamoDB CRUD access
         - DynamoDBCrudPolicy:
             TableName: !Ref UserTable
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable
-            
-        # 🔑 POLICY 2: REQUIRED FOR AMAZON BEDROCK
-        - Statement:
-            Effect: Allow
-            Action: 
-              - bedrock:InvokeModel
-            Resource: arn:aws:bedrock:eu-north-1::foundation-model/deepseek.v3-v1:0
+        - S3ReadWritePolicy:
+            BucketName: !Ref ImageUploadBucket
 
-      # Environment variables to pass table names into the Lambda code
       Environment:
         Variables:
           USER_TABLE_NAME: !Ref UserTable
           RECIPE_TABLE_NAME: !Ref RecipeTable
+          IMAGE_BUCKET_NAME: !Ref ImageUploadBucket
       Events:
         UserBase: 
           Type: Api
@@ -140,6 +161,12 @@ Resources:
             RestApiId: !Ref ApiGateway
             Path: /recipe/{id}
             Method: ANY
+        ReturnPresigned:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /presigned
+            Method: ANY
     Metadata:
       BuildMethod: makefile
 
@@ -150,3 +177,6 @@ Outputs:
   ApiKey:
     Description: "API Key to access the API"
     Value: !Ref ApiKey
+  ImageBucketName: # Output for the bucket name
+    Description: "S3 Bucket Name for image uploads"
+    Value: !Ref ImageUploadBucket

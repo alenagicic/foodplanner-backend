@@ -12,27 +12,46 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 )
 
-// DeepSeekRequest defines the input schema for DeepSeek model
-type DeepSeekRequest struct {
-	Input string `json:"input"`
+// MessageContent represents a single content element in a message
+type MessageContent struct {
+	Type string `json:"type"` // e.g. "text"
+	Text string `json:"text"`
 }
 
-// DeepSeekResponse defines the output schema from DeepSeek model
+// Message represents a chat message with a role and content array
+type Message struct {
+	Role    string           `json:"role"`    // e.g. "user"
+	Content []MessageContent `json:"content"` // array of text chunks
+}
+
+// DeepSeekRequest is the request structure for the DeepSeek model
+type DeepSeekRequest struct {
+	Model       string    `json:"model"`
+	Messages    []Message `json:"messages"`
+	MaxTokens   int32     `json:"max_tokens"`
+	Temperature float32   `json:"temperature"`
+}
+
+// DeepSeekResponse matches the expected response structure
 type DeepSeekResponse struct {
-	Results []struct {
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Role    string `json:"role"`
+	Model   string `json:"model"`
+	Content []struct {
+		Type string `json:"type"`
 		Text string `json:"text"`
-	} `json:"results"`
+	} `json:"content"`
+	StopReason string `json:"stop_reason"`
 }
 
 const (
-	// Updated model ID for DeepSeek V3.1 in eu-north-1 region
-	DefaultModelID = "deepseek.v3-v1:0"
-
-	// Region for AWS Bedrock calls
-	Region = "eu-north-1"
+	DefaultModelID     = "deepseek.v3-v1:0"
+	Region             = "eu-north-1"
+	DefaultMaxTokens   = 500
+	DefaultTemperature = 0.1
 )
 
-// GenerateTextFromPrompt sends a prompt to the DeepSeek model and returns the generated text
 func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) {
 	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(Region))
 	if err != nil {
@@ -42,9 +61,18 @@ func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) 
 	brClient := bedrockruntime.NewFromConfig(cfg)
 	log.Println("Bedrock Runtime client configured.")
 
-	// Create the request body for DeepSeek model
 	req := DeepSeekRequest{
-		Input: prompt,
+		Model: DefaultModelID,
+		Messages: []Message{
+			{
+				Role: "user",
+				Content: []MessageContent{
+					{Type: "text", Text: prompt},
+				},
+			},
+		},
+		MaxTokens:   DefaultMaxTokens,
+		Temperature: DefaultTemperature,
 	}
 
 	requestBody, err := json.Marshal(req)
@@ -52,31 +80,30 @@ func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) 
 		return "", fmt.Errorf("failed to marshal request body: %w", err)
 	}
 
-	// Call the model
 	output, err := brClient.InvokeModel(ctx, &bedrockruntime.InvokeModelInput{
 		ModelId:     aws.String(DefaultModelID),
 		ContentType: aws.String("application/json"),
 		Body:        requestBody,
 	})
 
+	log.Println(string(output.Body))
+
 	if err != nil {
 		return "", fmt.Errorf("bedrock InvokeModel failed: %w", err)
 	}
 
-	// Parse response
 	var resp DeepSeekResponse
 	if err := json.Unmarshal(output.Body, &resp); err != nil {
 		return "", fmt.Errorf("failed to unmarshal response body: %w", err)
 	}
 
-	if len(resp.Results) > 0 {
-		return resp.Results[0].Text, nil
+	if len(resp.Content) > 0 && resp.Content[0].Type == "text" {
+		return resp.Content[0].Text, nil
 	}
 
-	return "", errors.New("model returned no results")
+	return "", errors.New("model returned no valid text content")
 }
 
-// recipeSchema defines the JSON schema for extracting recipe data
 const recipeSchema = `{
   "title": "string",
   "description": "string",
@@ -87,7 +114,26 @@ const recipeSchema = `{
   }
 }`
 
-// CombinePrompt creates a prompt that instructs the AI to extract recipe data
+const recipeExample = `{
+  "title": "Kanelbullar med sockerlag",
+  "description": "Ett recept på klassiska svenska kanelbullar med fyllning och sockerlag.",
+  "content": "Blanda ihop alla ingredienser till fyllningen ... [mer text]",
+  "tag": {
+    "kategori": "bakverk",
+    "svårighetsgrad": "medel"
+  }
+}`
+
 func CombinePrompt(body string) string {
-	return fmt.Sprintf(`You are an AI assistant that extracts recipe data. Analyze the provided input text and generate a JSON object that strictly follows this schema:%s Only return valid JSON. If fields are missing in the input, make reasonable guesses to fill them in. Do not include explanations or markdown formatting. This is the body: %s`, recipeSchema, body)
+	return fmt.Sprintf(`You are an AI assistant specialized in extracting structured recipe data.
+
+	Analyze the following input text carefully and return a plain text string of the recipe with clear formatting:
+	- Use line breaks and indentation for readability.
+	- Do NOT return JSON or markdown syntax.
+	- Do NOT include explanations or extra text.
+	- If any fields are missing, make reasonable guesses or leave empty lines.
+
+	Input text:
+	%s
+	`, body)
 }
