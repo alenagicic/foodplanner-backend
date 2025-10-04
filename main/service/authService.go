@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"log"
 	"main/main/model"
 	"strings"
 	"time"
@@ -66,6 +67,7 @@ func CheckToken(req events.APIGatewayProxyRequest) (model.UserModel, error) {
 
 	authHeader, ok := req.Headers["Authorization"]
 	if !ok || !strings.HasPrefix(authHeader, "Bearer ") {
+		log.Printf("Failed to extract auth token")
 		return model.UserModel{}, errors.New("failed to extract token")
 	}
 
@@ -73,6 +75,7 @@ func CheckToken(req events.APIGatewayProxyRequest) (model.UserModel, error) {
 
 	userClaims, err := ValidateToken(tokenString)
 	if err != nil {
+		log.Printf("Failed to validate token")
 		return model.UserModel{}, errors.New("token failed validation")
 	}
 

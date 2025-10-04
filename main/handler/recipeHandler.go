@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"main/main/model"
 	"main/main/response"
 	"main/main/service"
@@ -19,14 +20,13 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 
 	userToken, err := service.CheckToken(req)
 	if err != nil {
-		// Public endpoints (like list recipes) should check for token, but may proceed if not required.
-		// Since all your other endpoints require a token, we'll keep this check here for consistency.
-		// NOTE: If you wanted LIST to be public, you'd move this token check ONLY into the POST/PUT/DELETE blocks.
-		// For now, we assume ALL access to /recipe requires a token.
 		if req.HTTPMethod != "GET" || req.PathParameters["id"] != "" {
 			return response.BadRequest("token validation failed")
 		}
 	}
+
+	log.Printf(userToken.Id, userToken.Username)
+	log.Printf(req.Body)
 
 	recipeID := req.PathParameters["id"]
 	body := req.Body
