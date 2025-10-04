@@ -93,3 +93,27 @@ func GetRecipe(ctx context.Context, id string) (model.RecipeModel, error) {
 
 	return recipe, nil
 }
+
+func ListRecipesPaginated(ctx context.Context, limit int32, exclusiveStartKey map[string]types.AttributeValue) ([]model.RecipeModel, map[string]types.AttributeValue, error) {
+
+	dynamo.Init()
+	
+	items, lastEvaluatedKey, err := dynamo.GetAdapter().Scan(ctx, tableRecipe, limit, exclusiveStartKey)
+
+	if err != nil {
+		return nil, nil, errors.New("dynamoDB scan failed: " + err.Error())
+	}
+
+	if items == nil || len(items) == 0 {
+		return []model.RecipeModel{}, nil, nil
+	}
+
+	var recipes []model.RecipeModel
+	
+	err = attributevalue.UnmarshalListOfMaps(items, &recipes)
+	if err != nil {
+		return nil, nil, errors.New("failed to unmarshal recipes: " + err.Error())
+	}
+
+	return recipes, lastEvaluatedKey, nil
+}

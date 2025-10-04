@@ -67,3 +67,22 @@ func (d *DatabaseAdapter) DeleteItem(ctx context.Context, table string, key map[
 	})
 	return err
 }
+
+func (d *DatabaseAdapter) Scan(ctx context.Context, table string, limit int32, exclusiveStartKey map[string]types.AttributeValue) ([]map[string]types.AttributeValue, map[string]types.AttributeValue, error) {
+
+	input := &dynamodb.ScanInput{
+		TableName: aws.String(table),
+		Limit:     aws.Int32(limit),
+	}
+
+	if len(exclusiveStartKey) > 0 {
+		input.ExclusiveStartKey = exclusiveStartKey
+	}
+
+	out, err := d.client.Scan(ctx, input)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return out.Items, out.LastEvaluatedKey, nil
+}
