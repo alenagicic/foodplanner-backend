@@ -8,10 +8,6 @@ Globals:
     MemorySize: 256
 
 Resources:
-  # -----------------------------------------------------------
-  # DYNAMODB TABLES
-  # -----------------------------------------------------------
-
   UserTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -36,14 +32,15 @@ Resources:
           KeyType: HASH
       BillingMode: PAY_PER_REQUEST
 
-  # -----------------------------------------------------------
-  # S3 BUCKET FOR IMAGE UPLOADS (CORS remains)
-  # -----------------------------------------------------------
-
   ImageUploadBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub "foodplanner-backend-images-${AWS::AccountId}" 
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: false
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
       CorsConfiguration:
         CorsRules:
           - AllowedHeaders:
@@ -72,10 +69,6 @@ Resources:
             Action: 
               - s3:GetObject
             Resource: !Sub "arn:aws:s3:::foodplanner-backend-images-${AWS::AccountId}/*" 
-
-  # -----------------------------------------------------------
-  # API GATEWAY RESOURCE (NO CORS here; handled in Lambda)
-  # -----------------------------------------------------------
 
   ApiGateway:
     Type: AWS::Serverless::Api
@@ -113,10 +106,6 @@ Resources:
       KeyType: API_KEY
       UsagePlanId: !Ref UsagePlan
 
-  # -----------------------------------------------------------
-  # LAMBDA FUNCTION
-  # -----------------------------------------------------------
-
   GoLambdaFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -141,7 +130,6 @@ Resources:
           IMAGE_BUCKET_NAME: !Ref ImageUploadBucket
 
       Events:
-        # ---- /user ----
         UserBase:
           Type: Api
           Properties:
@@ -157,7 +145,6 @@ Resources:
             Auth:
               ApiKeyRequired: false
 
-        # ---- /auth/signin ----
         AuthSignin:
           Type: Api
           Properties:
@@ -173,7 +160,6 @@ Resources:
             Auth:
               ApiKeyRequired: false
 
-        # ---- /auth/signup ----
         AuthSignup:
           Type: Api
           Properties:
@@ -189,7 +175,6 @@ Resources:
             Auth:
               ApiKeyRequired: false
 
-        # ---- /recipe ----
         RecipeBase:
           Type: Api
           Properties:
@@ -205,7 +190,6 @@ Resources:
             Auth:
               ApiKeyRequired: false
 
-        # ---- /recipe/{id} ----
         RecipeResource:
           Type: Api
           Properties:
@@ -221,7 +205,6 @@ Resources:
             Auth:
               ApiKeyRequired: false
 
-        # ---- /presigned ----
         ReturnPresigned:
           Type: Api
           Properties:
