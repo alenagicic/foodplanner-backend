@@ -6,4 +6,5 @@ type RecipeModel struct {
 	Username   string            `json:"username" dynamodbav:"username"`
 	Bodyrecipe string            `json:"bodyrecipe" dynamodbav:"bodyrecipe"`
 	Tag        map[string]string `json:"tag" dynamodbav:"tag"`
+	Image      []string          `json:"imageUrls" dynamodbav:"imageUrls"`
 }
