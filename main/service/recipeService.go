@@ -5,6 +5,7 @@ import (
 	"errors"
 	"main/main/adapter/dynamo"
 	"main/main/model"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
@@ -21,6 +22,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 	}
 
 	data.Id = newUUID.String()
+	data.Created = GetTodayDateString()
 
 	itemToPut, err := attributevalue.MarshalMap(data)
 	if err != nil {
@@ -91,7 +93,7 @@ func GetRecipe(ctx context.Context, id string) (model.RecipeModel, error) {
 }
 
 func ListRecipesPaginated(ctx context.Context, limit int32, exclusiveStartKey map[string]types.AttributeValue) ([]model.RecipeModel, map[string]types.AttributeValue, error) {
-	
+
 	items, lastEvaluatedKey, err := dynamo.GetAdapter().Scan(ctx, tableRecipe, limit, exclusiveStartKey)
 
 	if err != nil {
@@ -103,11 +105,21 @@ func ListRecipesPaginated(ctx context.Context, limit int32, exclusiveStartKey ma
 	}
 
 	var recipes []model.RecipeModel
-	
+
 	err = attributevalue.UnmarshalListOfMaps(items, &recipes)
 	if err != nil {
 		return nil, nil, errors.New("failed to unmarshal recipes: " + err.Error())
 	}
 
 	return recipes, lastEvaluatedKey, nil
+}
+
+// Helper
+
+func GetTodayDateString() string {
+	now := time.Now()
+
+	dateString := now.Format("2006-01-02")
+
+	return dateString
 }
