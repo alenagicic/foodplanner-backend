@@ -22,7 +22,6 @@ func AddUser(ctx context.Context, data model.UserModel) (model.UserModel, error)
 		return model.UserModel{}, errors.New("failed to marshal Auth DTO: " + err.Error())
 	}
 
-	dynamo.Init()
 	err = dynamo.GetAdapter().PutItem(ctx, tableAuth, itemToPut)
 	if err != nil {
 		return model.UserModel{}, errors.New("dynamo AddUser failed: " + err.Error())
@@ -37,7 +36,6 @@ func GetUser(ctx context.Context, id string) (model.UserModel, error) {
 		"username": &types.AttributeValueMemberS{Value: id},
 	}
 
-	dynamo.Init()
 	result, err := dynamo.GetAdapter().GetItem(ctx, tableAuth, keyToGet)
 	if err != nil {
 		return model.UserModel{}, errors.New("dynamoDB GetUser failed: " + err.Error())
@@ -63,7 +61,6 @@ func UpdateUser(ctx context.Context, data model.UserModel) (model.UserModel, err
 		return model.UserModel{}, errors.New("failed to marshal updated Auth DTO: " + err.Error())
 	}
 
-	dynamo.Init()
 	err = dynamo.GetAdapter().PutItem(ctx, tableAuth, itemToPut)
 	if err != nil {
 		return model.UserModel{}, errors.New("dynamo UpdateUser failed: " + err.Error())
@@ -78,7 +75,6 @@ func DeleteUser(ctx context.Context, id string) error {
 		"username": &types.AttributeValueMemberS{Value: id},
 	}
 
-	dynamo.Init()
 	err := dynamo.GetAdapter().DeleteItem(ctx, tableAuth, keyToDelete)
 
 	if err != nil {

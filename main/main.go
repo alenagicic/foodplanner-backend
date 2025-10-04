@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"main/main/adapter/dynamo"
 	"main/main/response"
 	"strings"
 
@@ -38,5 +39,10 @@ func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 }
 
 func main() {
+
+	if err := dynamo.Init(); err != nil {
+		panic("Global DynamoDB initialization failed: " + err.Error())
+	}
+
 	lambda.Start(mainHandler)
 }

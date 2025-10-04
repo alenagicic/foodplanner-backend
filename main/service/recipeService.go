@@ -27,7 +27,6 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 		return model.RecipeModel{}, errors.New("failed to marshal recipe DTO: " + err.Error())
 	}
 
-	dynamo.Init()
 	err = dynamo.GetAdapter().PutItem(ctx, tableRecipe, itemToPut)
 	if err != nil {
 		return model.RecipeModel{}, errors.New("dynamo post failed: " + err.Error())
@@ -42,7 +41,6 @@ func DeleteRecipe(ctx context.Context, id string) error {
 		"id": &types.AttributeValueMemberS{Value: id},
 	}
 
-	dynamo.Init()
 	err := dynamo.GetAdapter().DeleteItem(ctx, tableRecipe, keyToDelete)
 
 	if err != nil {
@@ -59,7 +57,6 @@ func UpdateRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeMode
 		return model.RecipeModel{}, errors.New("failed to marshal recipe DTO: " + err.Error())
 	}
 
-	dynamo.Init()
 	err = dynamo.GetAdapter().PutItem(ctx, tableRecipe, itemToPut)
 	if err != nil {
 		return model.RecipeModel{}, errors.New("dynamo put failed: " + err.Error())
@@ -74,7 +71,6 @@ func GetRecipe(ctx context.Context, id string) (model.RecipeModel, error) {
 		"id": &types.AttributeValueMemberS{Value: id},
 	}
 
-	dynamo.Init()
 	result, err := dynamo.GetAdapter().GetItem(ctx, tableRecipe, keyToGet)
 	if err != nil {
 		return model.RecipeModel{}, errors.New("dynamoDB get failed: " + err.Error())
@@ -95,8 +91,6 @@ func GetRecipe(ctx context.Context, id string) (model.RecipeModel, error) {
 }
 
 func ListRecipesPaginated(ctx context.Context, limit int32, exclusiveStartKey map[string]types.AttributeValue) ([]model.RecipeModel, map[string]types.AttributeValue, error) {
-
-	dynamo.Init()
 	
 	items, lastEvaluatedKey, err := dynamo.GetAdapter().Scan(ctx, tableRecipe, limit, exclusiveStartKey)
 
