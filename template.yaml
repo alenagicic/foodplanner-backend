@@ -29,11 +29,15 @@ Resources:
     Properties:
       TableName: !Sub "${AWS::StackName}-RecipeTable"
       AttributeDefinitions:
-        - AttributeName: id
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
           AttributeType: S
       KeySchema:
-        - AttributeName: id
+        - AttributeName: PK
           KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
       BillingMode: PAY_PER_REQUEST
 
   # -----------------------------------------------------------
@@ -58,7 +62,6 @@ Resources:
             ExposedHeaders:
               - ETag
             MaxAge: '3000'
-
 
   # -----------------------------------------------------------
   # API GATEWAY RESOURCE (NO CORS here; handled in Lambda)

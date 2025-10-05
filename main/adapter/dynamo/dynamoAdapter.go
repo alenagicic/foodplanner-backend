@@ -86,3 +86,68 @@ func (d *DatabaseAdapter) Scan(ctx context.Context, table string, limit int32, e
 
 	return out.Items, out.LastEvaluatedKey, nil
 }
+
+func (d *DatabaseAdapter) Query(
+	ctx context.Context,
+	table string,
+	keyConditionExpression string,
+	expressionAttributeValues map[string]types.AttributeValue,
+	expressionAttributeNames map[string]string,
+	limit int32,
+	exclusiveStartKey map[string]types.AttributeValue,
+) ([]map[string]types.AttributeValue, map[string]types.AttributeValue, error) {
+
+	input := &dynamodb.QueryInput{
+		TableName:                 aws.String(table),
+		KeyConditionExpression:    aws.String(keyConditionExpression),
+		ExpressionAttributeValues: expressionAttributeValues,
+		ExpressionAttributeNames:  expressionAttributeNames,
+		Limit:                     aws.Int32(limit),
+	}
+
+	if len(exclusiveStartKey) > 0 {
+		input.ExclusiveStartKey = exclusiveStartKey
+	}
+
+	out, err := d.client.Query(ctx, input)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return out.Items, out.LastEvaluatedKey, nil
+}
+
+func (d *DatabaseAdapter) QueryWithFilter(
+	ctx context.Context,
+	table string,
+	keyConditionExpression string,
+	filterExpression string,
+	expressionAttributeValues map[string]types.AttributeValue,
+	expressionAttributeNames map[string]string,
+	limit *int32,
+	exclusiveStartKey map[string]types.AttributeValue,
+) ([]map[string]types.AttributeValue, map[string]types.AttributeValue, error) {
+
+	input := &dynamodb.QueryInput{
+		TableName:                 aws.String(table),
+		KeyConditionExpression:    aws.String(keyConditionExpression),
+		FilterExpression:          aws.String(filterExpression),
+		ExpressionAttributeValues: expressionAttributeValues,
+		ExpressionAttributeNames:  expressionAttributeNames,
+	}
+
+	if limit != nil {
+		input.Limit = limit
+	}
+
+	if len(exclusiveStartKey) > 0 {
+		input.ExclusiveStartKey = exclusiveStartKey
+	}
+
+	out, err := d.client.Query(ctx, input)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return out.Items, out.LastEvaluatedKey, nil
+}
