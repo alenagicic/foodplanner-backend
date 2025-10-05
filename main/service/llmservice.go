@@ -12,19 +12,16 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 )
 
-// MessageContent represents a single content element in a message
 type MessageContent struct {
 	Type string `json:"type"` // e.g. "text"
 	Text string `json:"text"`
 }
 
-// Message represents a chat message with a role and content array
 type Message struct {
 	Role    string           `json:"role"`    // e.g. "user"
 	Content []MessageContent `json:"content"` // array of text chunks
 }
 
-// DeepSeekRequest is the request structure for the DeepSeek model
 type DeepSeekRequest struct {
 	Model       string    `json:"model"`
 	Messages    []Message `json:"messages"`
@@ -32,7 +29,6 @@ type DeepSeekRequest struct {
 	Temperature float32   `json:"temperature"`
 }
 
-// DeepSeekResponse matches the expected response structure
 type DeepSeekResponse struct {
 	ID      string `json:"id"`
 	Type    string `json:"type"`
@@ -52,7 +48,6 @@ const (
 	DefaultTemperature = 0.1
 )
 
-// GenerateTextFromPrompt is the core function that communicates with AWS Bedrock.
 func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) {
 	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(Region))
 	if err != nil {
@@ -126,18 +121,19 @@ const recipeExample = `{
 }`
 
 func GenerateBeautifiedHTMLPrompt(rawBody string) string {
-	return fmt.Sprintf(`You are an AI assistant specialized in cleaning up and beautifully formatting messy or raw recipe text into clean HTML. Your task is to process the input, organize it logically, and return the result as a valid HTML string that can be loaded directly into a rich text editor.
+	return fmt.Sprintf(`You are a strict HTML cleanup assistant.
 
-	Analyze the following input text (which may contain messy HTML tags like <p> and <b>) and return a single, clean HTML string:
-	- **Use HTML Tags:** Structure the recipe using appropriate HTML tags:
-		- Use <h1> or <h2> for main section headings (e.g., "Ingredienser", "Instruktioner").
-		- Use <ul> or <ol> for lists (e.g., ingredients or steps).
-		- Use <p> for regular paragraphs.
-		- Preserve bold (<b>) or italic (<i>) formatting only where appropriate for emphasis.
-	- **CRITICAL:** Do NOT include any explanations, introductions, or extra text before or after the resulting HTML string. The output must be pure HTML content.
-	- **Goal:** The output should look professionally formatted, clean, and organized.
+Your ONLY job is to take messy recipe content and return a clean HTML fragment. You MUST follow the rules below EXACTLY:
 
-	Raw Input Text to Clean and Beautify:
-	%s
-	`, rawBody)
+- STRUCTURE ONLY: Use only structural tags: <h1>, <h2>, <ul>, <ol>, <li>, <p>
+- DO NOT add any styling, CSS classes, or inline styles.
+- DO NOT include <html>, <head>, <body>, or <!DOCTYPE html>.
+- DO NOT add any text that is not in the input.
+- DO NOT wrap the output in Markdown, code blocks (e.g., %s), or explain anything.
+
+Your output must be a valid, pure HTML fragment, and NOTHING else.
+
+INPUT TO CLEAN:
+%s
+`, "`"+"``", rawBody)
 }

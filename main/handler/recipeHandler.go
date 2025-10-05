@@ -37,7 +37,8 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 
 	// --- BEAUTIFY --- //
 	if req.HTTPMethod == "POST" && strings.HasPrefix(req.Path, "/beautify") {
-		result, err := service.GenerateTextFromPrompt(ctx, body)
+		prompt := service.GenerateBeautifiedHTMLPrompt(body)
+		result, err := service.GenerateTextFromPrompt(ctx, prompt)
 		if err != nil {
 			fmt.Printf("Failed to beautify with AI")
 			return response.BadRequest("Failed to generate html")
