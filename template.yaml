@@ -59,7 +59,7 @@ Resources:
               - HEAD
             AllowedOrigins:
               - 'http://localhost:5173'
-              - 'https://alenagicic.github.io/matabas-frontend/'
+              - 'https://alenagicic.github.io'
             ExposedHeaders:
               - ETag
             MaxAge: '3000'
