@@ -41,6 +41,19 @@ type DeepSeekResponse struct {
 	StopReason string `json:"stop_reason"`
 }
 
+type DeepSeekChatCompletionResponse struct {
+	ID      string `json:"id"`
+	Choices []struct {
+		Index   int `json:"index"`
+		Message struct {
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		} `json:"message"`
+		FinishReason string `json:"finish_reason"`
+	} `json:"choices"`
+	Model string `json:"model"`
+}
+
 const (
 	DefaultModelID     = "deepseek.v3-v1:0"
 	Region             = "eu-north-1"
@@ -88,16 +101,16 @@ func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) 
 		return "", fmt.Errorf("bedrock InvokeModel failed: %w", err)
 	}
 
-	var resp DeepSeekResponse
+	var resp DeepSeekChatCompletionResponse
 	if err := json.Unmarshal(output.Body, &resp); err != nil {
 		return "", fmt.Errorf("failed to unmarshal response body: %w", err)
 	}
 
-	if len(resp.Content) > 0 && resp.Content[0].Type == "text" {
-		return resp.Content[0].Text, nil
+	if len(resp.Choices) > 0 && resp.Choices[0].Message.Content != "" {
+		return resp.Choices[0].Message.Content, nil
 	}
 
-	return "", errors.New("model returned no valid text content")
+	return "", errors.New("model returned no valid text content in chat completion format")
 }
 
 const recipeSchema = `{
