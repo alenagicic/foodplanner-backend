@@ -23,7 +23,7 @@ func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 		return handler.UserHandler(ctx, req)
 	}
 
-	if strings.HasPrefix(path, "/recipe") {
+	if strings.HasPrefix(path, "/recipe") && strings.HasPrefix(path, "/beautify") {
 		return handler.RecipeHandler(ctx, req)
 	}
 

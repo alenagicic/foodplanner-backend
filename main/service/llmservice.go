@@ -52,6 +52,7 @@ const (
 	DefaultTemperature = 0.1
 )
 
+// GenerateTextFromPrompt is the core function that communicates with AWS Bedrock.
 func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) {
 	cfg, err := config.LoadDefaultConfig(ctx, config.WithRegion(Region))
 	if err != nil {
@@ -105,35 +106,38 @@ func GenerateTextFromPrompt(ctx context.Context, prompt string) (string, error) 
 }
 
 const recipeSchema = `{
-  "title": "string",
-  "description": "string",
-  "content": "string",
-  "tag": {
-    "key1": "value1",
-    "key2": "value2"
-  }
+	"title": "string",
+	"description": "string",
+	"content": "string",
+	"tag": {
+		"key1": "value1",
+		"key2": "value2"
+	}
 }`
 
 const recipeExample = `{
-  "title": "Kanelbullar med sockerlag",
-  "description": "Ett recept på klassiska svenska kanelbullar med fyllning och sockerlag.",
-  "content": "Blanda ihop alla ingredienser till fyllningen ... [mer text]",
-  "tag": {
-    "kategori": "bakverk",
-    "svårighetsgrad": "medel"
-  }
+	"title": "Kanelbullar med sockerlag",
+	"description": "Ett recept på klassiska svenska kanelbullar med fyllning och sockerlag.",
+	"content": "Blanda ihop alla ingredienser till fyllningen ... [mer text]",
+	"tag": {
+		"kategori": "bakverk",
+		"svårighetsgrad": "medel"
+	}
 }`
 
-func CombinePrompt(body string) string {
-	return fmt.Sprintf(`You are an AI assistant specialized in extracting structured recipe data.
+func GenerateBeautifiedHTMLPrompt(rawBody string) string {
+	return fmt.Sprintf(`You are an AI assistant specialized in cleaning up and beautifully formatting messy or raw recipe text into clean HTML. Your task is to process the input, organize it logically, and return the result as a valid HTML string that can be loaded directly into a rich text editor.
 
-	Analyze the following input text carefully and return a plain text string of the recipe with clear formatting:
-	- Use line breaks and indentation for readability.
-	- Do NOT return JSON or markdown syntax.
-	- Do NOT include explanations or extra text.
-	- If any fields are missing, make reasonable guesses or leave empty lines.
+	Analyze the following input text (which may contain messy HTML tags like <p> and <b>) and return a single, clean HTML string:
+	- **Use HTML Tags:** Structure the recipe using appropriate HTML tags:
+		- Use <h1> or <h2> for main section headings (e.g., "Ingredienser", "Instruktioner").
+		- Use <ul> or <ol> for lists (e.g., ingredients or steps).
+		- Use <p> for regular paragraphs.
+		- Preserve bold (<b>) or italic (<i>) formatting only where appropriate for emphasis.
+	- **CRITICAL:** Do NOT include any explanations, introductions, or extra text before or after the resulting HTML string. The output must be pure HTML content.
+	- **Goal:** The output should look professionally formatted, clean, and organized.
 
-	Input text:
+	Raw Input Text to Clean and Beautify:
 	%s
-	`, body)
+	`, rawBody)
 }

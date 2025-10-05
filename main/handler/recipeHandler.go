@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"main/main/model"
 	"main/main/response"
@@ -33,6 +34,16 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 
 	recipeID := req.PathParameters["id"]
 	body := req.Body
+
+	// --- BEAUTIFY --- //
+	if req.HTTPMethod == "POST" && strings.HasPrefix(req.Path, "/beautify") {
+		result, err := service.GenerateTextFromPrompt(ctx, body)
+		if err != nil {
+			fmt.Printf("Failed to beautify with AI")
+			return response.BadRequest("Failed to generate html")
+		}
+		return response.Success(result)
+	}
 
 	// --- POST --- //
 	if req.HTTPMethod == "POST" {

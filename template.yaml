@@ -123,7 +123,11 @@ Resources:
             TableName: !Ref RecipeTable
         - S3CrudPolicy: 
             BucketName: !Ref ImageUploadBucket
-
+        - Statement:
+            Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+            Resource: "arn:aws:bedrock:eu-north-1::foundation-model/deepseek.v3-v1:0"
       Environment:
         Variables:
           USER_TABLE_NAME: !Ref UserTable
@@ -226,6 +230,25 @@ Resources:
             Method: OPTIONS
             Auth:
               ApiKeyRequired: false
+
+                # ---- /presigned ----
+        
+        # ---- /beautify ----
+        Beautify:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /beautify
+            Method: ANY
+        BeautifyOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /beautify
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
 
     Metadata:
       BuildMethod: makefile

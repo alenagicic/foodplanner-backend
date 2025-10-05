@@ -9,9 +9,7 @@ type RecipeModel struct {
 	Image      []string `json:"imageUrls" dynamodbav:"imageUrls"`
 	Created    string   `json:"created" dynamodbav:"created"`
 
-	// PK: USER#[Username]
 	PK string `json:"-" dynamodbav:"PK"`
-	// SK: TAG#[TagName]#[Id]
 	SK string `json:"-" dynamodbav:"SK"`
 }
 
