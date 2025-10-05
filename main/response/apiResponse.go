@@ -8,7 +8,7 @@ import (
 	"github.com/aws/aws-lambda-go/events"
 )
 
-const allowOrigin = "https://alenagicic.github.io/matabas-frontend"
+const allowOrigin = "https://alenagicic.github.io"
 
 var corsHeaders = map[string]string{
 	"Access-Control-Allow-Origin":  allowOrigin,
