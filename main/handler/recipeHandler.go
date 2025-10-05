@@ -68,7 +68,7 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 		if recipeID == "" {
 
 			if userToken.Id == "" {
-				return response.BadRequest("Listing recipes requires authentication and a 'tag' filter.")
+				return response.BadRequest("Listing recipes requires authentication.")
 			}
 
 			limit := DefaultLimit
@@ -78,6 +78,55 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 				}
 			}
 
+			// --- NEW ENDPOINT: LIST ALL RECIPES (PK-based Query) ---
+			if _, ok := req.QueryStringParameters["all"]; ok {
+
+				var exclusiveStartKey map[string]types.AttributeValue
+				lastPK := req.QueryStringParameters["lastPK"]
+				lastSK := req.QueryStringParameters["lastSK"]
+
+				if lastPK != "" && lastSK != "" {
+					exclusiveStartKey = map[string]types.AttributeValue{
+						"PK": &types.AttributeValueMemberS{Value: lastPK},
+						"SK": &types.AttributeValueMemberS{Value: lastSK},
+					}
+				}
+
+				pagedResult, fetchErr := service.ListUserRecipesPaginatedByPK(
+					ctx,
+					userToken.Id,
+					int32(limit),
+					exclusiveStartKey,
+				)
+				if fetchErr != nil {
+					return response.BadRequest("Failed to fetch all recipes: " + fetchErr.Error())
+				}
+
+				nextLastPK, nextLastSK := "", ""
+				if pagedResult.LastEvaluatedKey != nil {
+					if pkAttr, ok := pagedResult.LastEvaluatedKey["PK"]; ok {
+						if pkMember, ok := pkAttr.(*types.AttributeValueMemberS); ok {
+							nextLastPK = pkMember.Value
+						}
+					}
+					if skAttr, ok := pagedResult.LastEvaluatedKey["SK"]; ok {
+						if skMember, ok := skAttr.(*types.AttributeValueMemberS); ok {
+							nextLastSK = skMember.Value
+						}
+					}
+				}
+
+				pagedResponse := map[string]interface{}{
+					"recipes": pagedResult.Recipes,
+					"nextPK":  nextLastPK,
+					"nextSK":  nextLastSK,
+				}
+
+				return response.Success(pagedResponse)
+			}
+			// --- END NEW ENDPOINT ---
+
+			// --- OLD ENDPOINT: LIST RECIPES BY TAG ---
 			tagFilter := req.QueryStringParameters["tag"]
 			if tagFilter == "" {
 				return response.BadRequest("Listing recipes requires a 'tag' filter parameter.")
@@ -126,8 +175,10 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 			}
 
 			return response.Success(pagedResponse)
+			// --- END OLD ENDPOINT ---
 
 		} else {
+			// --- GET (SINGLE READ) ---
 			if userToken.Id == "" {
 				return response.BadRequest("Fetching a specific recipe requires authentication.")
 			}

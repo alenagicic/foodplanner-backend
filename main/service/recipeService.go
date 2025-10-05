@@ -227,6 +227,54 @@ func ListUserRecipesByTagPaginated(
 	}, nil
 }
 
+func ListUserRecipesPaginatedByPK(
+	ctx context.Context,
+	username string,
+	limit int32,
+	exclusiveStartKey map[string]types.AttributeValue,
+) (PaginatedRecipes, error) {
+
+	pkValue := fmt.Sprintf("USER#%s", username)
+
+	keyConditionExpression := "#PK = :PK"
+
+	expressionAttributeValues := map[string]types.AttributeValue{
+		":PK": &types.AttributeValueMemberS{Value: pkValue},
+	}
+	expressionAttributeNames := map[string]string{
+		"#PK": "PK",
+	}
+
+	items, lastEvaluatedKey, err := dynamo.GetAdapter().Query(
+		ctx,
+		tableRecipe,
+		keyConditionExpression,
+		expressionAttributeValues,
+		expressionAttributeNames,
+		limit,
+		exclusiveStartKey,
+	)
+
+	if err != nil {
+		return PaginatedRecipes{}, fmt.Errorf("dynamoDB query failed: %w", err)
+	}
+
+	if items == nil || len(items) == 0 {
+		return PaginatedRecipes{Recipes: []model.RecipeModel{}}, nil
+	}
+
+	var recipes []model.RecipeModel
+	err = attributevalue.UnmarshalListOfMaps(items, &recipes)
+	if err != nil {
+		return PaginatedRecipes{}, fmt.Errorf("failed to unmarshal recipes: %w", err)
+	}
+
+	return PaginatedRecipes{
+		Recipes:          recipes,
+		LastEvaluatedKey: lastEvaluatedKey,
+	}, nil
+}
+
 // Helper
 
 func GetTodayDateString() string {
