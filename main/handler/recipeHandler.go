@@ -21,10 +21,7 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 
 	userToken, err := service.CheckToken(req)
 	if err != nil {
-		// Tillåt endast oautentiserade GET requests om de söker en specifik ID
-		if req.HTTPMethod != "GET" || req.PathParameters["id"] != "" {
-			return response.BadRequest("token validation failed")
-		}
+		return response.BadRequest("Token validation failed.")
 	}
 
 	if userToken.Id != "" {
