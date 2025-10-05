@@ -14,3 +14,4 @@ type RecipeModel struct {
 	// SK: TAG#[TagName]#[Id]
 	SK string `json:"-" dynamodbav:"SK"`
 }
+
