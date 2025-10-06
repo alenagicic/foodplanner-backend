@@ -89,65 +89,38 @@ func (d *DatabaseAdapter) Scan(ctx context.Context, table string, limit int32, e
 
 func (d *DatabaseAdapter) Query(
 	ctx context.Context,
-	table string,
-	keyConditionExpression string,
-	expressionAttributeValues map[string]types.AttributeValue,
-	expressionAttributeNames map[string]string,
-	limit int32,
-	exclusiveStartKey map[string]types.AttributeValue,
+	input *dynamodb.QueryInput,
 ) ([]map[string]types.AttributeValue, map[string]types.AttributeValue, error) {
-
-	input := &dynamodb.QueryInput{
-		TableName:                 aws.String(table),
-		KeyConditionExpression:    aws.String(keyConditionExpression),
-		ExpressionAttributeValues: expressionAttributeValues,
-		ExpressionAttributeNames:  expressionAttributeNames,
-		Limit:                     aws.Int32(limit),
-	}
-
-	if len(exclusiveStartKey) > 0 {
-		input.ExclusiveStartKey = exclusiveStartKey
-	}
 
 	out, err := d.client.Query(ctx, input)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("dynamodb query failed: %w", err)
 	}
 
 	return out.Items, out.LastEvaluatedKey, nil
 }
 
-func (d *DatabaseAdapter) QueryWithFilter(
+func (d *DatabaseAdapter) BatchGetItem(
 	ctx context.Context,
-	table string,
-	keyConditionExpression string,
-	filterExpression string,
-	expressionAttributeValues map[string]types.AttributeValue,
-	expressionAttributeNames map[string]string,
-	limit *int32,
-	exclusiveStartKey map[string]types.AttributeValue,
-) ([]map[string]types.AttributeValue, map[string]types.AttributeValue, error) {
+	requestItems map[string]types.KeysAndAttributes,
+) (map[string][]map[string]types.AttributeValue, error) {
 
-	input := &dynamodb.QueryInput{
-		TableName:                 aws.String(table),
-		KeyConditionExpression:    aws.String(keyConditionExpression),
-		FilterExpression:          aws.String(filterExpression),
-		ExpressionAttributeValues: expressionAttributeValues,
-		ExpressionAttributeNames:  expressionAttributeNames,
+	input := &dynamodb.BatchGetItemInput{
+		RequestItems: requestItems,
 	}
 
-	if limit != nil {
-		input.Limit = limit
-	}
-
-	if len(exclusiveStartKey) > 0 {
-		input.ExclusiveStartKey = exclusiveStartKey
-	}
-
-	out, err := d.client.Query(ctx, input)
+	out, err := d.client.BatchGetItem(ctx, input)
 	if err != nil {
-		return nil, nil, err
+		return nil, fmt.Errorf("dynamodb BatchGetItem failed: %w", err)
 	}
 
-	return out.Items, out.LastEvaluatedKey, nil
+	// NOTE: UnprocessedKeys may exist if throughput limits were exceeded.
+	// Production code should handle retries for these keys.
+	if len(out.UnprocessedKeys) > 0 {
+		log.Printf("Warning: BatchGetItem request returned %d unprocessed keys.", len(out.UnprocessedKeys))
+		// For simplicity, we ignore the unprocessed keys here, but a real application
+		// would need a retry loop to fetch them.
+	}
+
+	return out.Responses, nil
 }

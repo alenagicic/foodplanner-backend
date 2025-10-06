@@ -29,14 +29,30 @@ Resources:
     Properties:
       TableName: !Sub "${AWS::StackName}-RecipeTable"
       AttributeDefinitions:
-        - AttributeName: PK
+        - AttributeName: Username
           AttributeType: S
-        - AttributeName: SK
+        - AttributeName: Id
           AttributeType: S
       KeySchema:
-        - AttributeName: PK
+        - AttributeName: Username
           KeyType: HASH
-        - AttributeName: SK
+        - AttributeName: Id
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+
+  TagTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-TagTable"
+      AttributeDefinitions:
+        - AttributeName: TagUser
+          AttributeType: S
+        - AttributeName: ArticleId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: TagUser
+          KeyType: HASH
+        - AttributeName: ArticleId
           KeyType: RANGE
       BillingMode: PAY_PER_REQUEST
 

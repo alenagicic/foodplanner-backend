@@ -3,7 +3,6 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log"
 	"main/main/model"
 	"main/main/response"
@@ -20,190 +19,120 @@ const DefaultLimit = 10
 func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
 
 	userToken, err := service.CheckToken(req)
-	if err != nil {
-		return response.BadRequest("Token validation failed.")
+	if err != nil || userToken.Id == "" {
+		return response.BadRequest("Authentication token is missing or invalid.")
 	}
-
-	if userToken.Id != "" {
-		log.Printf("User: %s (ID: %s)", userToken.Username, userToken.Id)
-	}
-	log.Printf("INCOMING POST BODY: %s", req.Body)
+	userID := userToken.Id
+	log.Printf("User: %s (ID: %s) | Method: %s | Path: %s", userToken.Username, userID, req.HTTPMethod, req.Path)
 
 	recipeID := req.PathParameters["id"]
 	body := req.Body
 
-	// --- BEAUTIFY --- //
-	if req.HTTPMethod == "POST" && strings.HasPrefix(req.Path, "/beautify") {
-		prompt := service.GenerateBeautifiedHTMLPrompt(body)
-		result, err := service.GenerateTextFromPrompt(ctx, prompt)
-		if err != nil {
-			fmt.Printf("Failed to beautify with AI")
-			return response.BadRequest("Failed to generate html")
+	parsePaginationKey := func(lastPK, lastSK string) map[string]types.AttributeValue {
+		if lastPK != "" && lastSK != "" {
+			return map[string]types.AttributeValue{
+				"Username": &types.AttributeValueMemberS{Value: lastPK},
+				"Id":       &types.AttributeValueMemberS{Value: lastSK},
+			}
 		}
-		return response.Success(result)
+		return nil
 	}
 
-	// --- POST --- //
-	if req.HTTPMethod == "POST" {
-		if userToken.Id == "" {
-			return response.BadRequest("Authentication required for POST operation.")
+	serializeLastKey := func(lastKey map[string]types.AttributeValue) (string, string) {
+		nextLastPK, nextLastSK := "", ""
+		if lastKey != nil {
+			if pkAttr, ok := lastKey["Username"]; ok {
+				if pkMember, ok := pkAttr.(*types.AttributeValueMemberS); ok {
+					nextLastPK = pkMember.Value
+				}
+			}
+			if skAttr, ok := lastKey["Id"]; ok {
+				if skMember, ok := skAttr.(*types.AttributeValueMemberS); ok {
+					nextLastSK = skMember.Value
+				}
+			}
 		}
+		return nextLastPK, nextLastSK
+	}
 
-		var RecipeModel model.RecipeModel
-		if err := json.Unmarshal([]byte(body), &RecipeModel); err != nil {
+	if req.HTTPMethod == "POST" && recipeID == "" {
+		var recipeModel model.RecipeModel
+		if err := json.Unmarshal([]byte(body), &recipeModel); err != nil {
 			return response.BadRequest("Invalid request body format.")
 		}
 
-		RecipeModel.Username = userToken.Id
-
-		recipe, err := service.AddRecipe(ctx, RecipeModel)
+		recipeModel.Username = userID
+		recipe, err := service.AddRecipe(ctx, recipeModel)
 		if err != nil {
 			return response.BadRequest("Failed to add recipe: " + err.Error())
 		}
-		return response.Success(recipe)
+		return response.Created(recipe)
 	}
 
-	// --- GET (LIST & SINGLE READ) --- //
 	if req.HTTPMethod == "GET" {
-		if recipeID == "" {
 
-			if userToken.Id == "" {
-				return response.BadRequest("Listing recipes requires authentication.")
+		if recipeID != "" {
+			return response.NotFound("Single recipe read endpoint doesn't exist.")
+		}
+
+		limit := DefaultLimit
+		if limitStr, ok := req.QueryStringParameters["limit"]; ok {
+			if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
+				limit = l
 			}
+		}
 
-			limit := DefaultLimit
-			if limitStr, ok := req.QueryStringParameters["limit"]; ok {
-				if l, err := strconv.Atoi(limitStr); err == nil && l > 0 {
-					limit = l
-				}
-			}
+		lastPK := req.QueryStringParameters["lastPK"]
+		lastSK := req.QueryStringParameters["lastSK"]
+		exclusiveStartKey := parsePaginationKey(lastPK, lastSK)
 
-			// --- NEW ENDPOINT: LIST ALL RECIPES (PK-based Query) ---
-			if _, ok := req.QueryStringParameters["all"]; ok {
+		tagFilter := req.QueryStringParameters["tag"]
 
-				var exclusiveStartKey map[string]types.AttributeValue
-				lastPK := req.QueryStringParameters["lastPK"]
-				lastSK := req.QueryStringParameters["lastSK"]
+		var pagedResult service.PaginatedRecipes
+		var fetchErr error
 
-				if lastPK != "" && lastSK != "" {
-					exclusiveStartKey = map[string]types.AttributeValue{
-						"PK": &types.AttributeValueMemberS{Value: lastPK},
-						"SK": &types.AttributeValueMemberS{Value: lastSK},
-					}
-				}
+		if tagFilter != "" {
 
-				pagedResult, fetchErr := service.ListUserRecipesPaginatedByPK(
-					ctx,
-					userToken.Id,
-					int32(limit),
-					exclusiveStartKey,
-				)
-				if fetchErr != nil {
-					return response.BadRequest("Failed to fetch all recipes: " + fetchErr.Error())
-				}
-
-				nextLastPK, nextLastSK := "", ""
-				if pagedResult.LastEvaluatedKey != nil {
-					if pkAttr, ok := pagedResult.LastEvaluatedKey["PK"]; ok {
-						if pkMember, ok := pkAttr.(*types.AttributeValueMemberS); ok {
-							nextLastPK = pkMember.Value
-						}
-					}
-					if skAttr, ok := pagedResult.LastEvaluatedKey["SK"]; ok {
-						if skMember, ok := skAttr.(*types.AttributeValueMemberS); ok {
-							nextLastSK = skMember.Value
-						}
-					}
-				}
-
-				pagedResponse := map[string]interface{}{
-					"recipes": pagedResult.Recipes,
-					"nextPK":  nextLastPK,
-					"nextSK":  nextLastSK,
-				}
-
-				return response.Success(pagedResponse)
-			}
-			// --- END NEW ENDPOINT ---
-
-			// --- OLD ENDPOINT: LIST RECIPES BY TAG ---
-			tagFilter := req.QueryStringParameters["tag"]
-			if tagFilter == "" {
-				return response.BadRequest("Listing recipes requires a 'tag' filter parameter.")
-			}
-
-			var exclusiveStartKey map[string]types.AttributeValue
-			lastPK := req.QueryStringParameters["lastPK"]
-			lastSK := req.QueryStringParameters["lastSK"]
-
-			if lastPK != "" && lastSK != "" {
-				exclusiveStartKey = map[string]types.AttributeValue{
-					"PK": &types.AttributeValueMemberS{Value: lastPK},
-					"SK": &types.AttributeValueMemberS{Value: lastSK},
-				}
-			}
-
-			pagedResult, fetchErr := service.ListUserRecipesByTagPaginated(
+			pagedResult, fetchErr = service.GetMultipleOnTagUser(
 				ctx,
-				userToken.Id,
 				tagFilter,
+				userID,
 				int32(limit),
 				exclusiveStartKey,
 			)
 			if fetchErr != nil {
-				return response.BadRequest("Failed to fetch recipes: " + fetchErr.Error())
+				return response.BadRequest("Failed to fetch recipes by tag: " + fetchErr.Error())
 			}
-
-			nextLastPK, nextLastSK := "", ""
-			if pagedResult.LastEvaluatedKey != nil {
-				if pkAttr, ok := pagedResult.LastEvaluatedKey["PK"]; ok {
-					if pkMember, ok := pkAttr.(*types.AttributeValueMemberS); ok {
-						nextLastPK = pkMember.Value
-					}
-				}
-				if skAttr, ok := pagedResult.LastEvaluatedKey["SK"]; ok {
-					if skMember, ok := skAttr.(*types.AttributeValueMemberS); ok {
-						nextLastSK = skMember.Value
-					}
-				}
-			}
-
-			pagedResponse := map[string]interface{}{
-				"recipes": pagedResult.Recipes,
-				"nextPK":  nextLastPK,
-				"nextSK":  nextLastSK,
-			}
-
-			return response.Success(pagedResponse)
-			// --- END OLD ENDPOINT ---
 
 		} else {
-			// --- GET (SINGLE READ) ---
-			if userToken.Id == "" {
-				return response.BadRequest("Fetching a specific recipe requires authentication.")
+			pagedResult, fetchErr = service.GetMultipleOnUser(
+				ctx,
+				userID,
+				int32(limit),
+				exclusiveStartKey,
+			)
+			if fetchErr != nil {
+				return response.BadRequest("Failed to fetch all user recipes: " + fetchErr.Error())
 			}
-
-			recipe, err := service.GetRecipe(ctx, recipeID)
-			if err != nil {
-				if strings.Contains(err.Error(), "not found") {
-					return response.NotFound("Recipe not found.")
-				}
-				return response.BadRequest("Failed to grab recipe: " + err.Error())
-			}
-			return response.Success(recipe)
 		}
+
+		nextLastPK, nextLastSK := serializeLastKey(pagedResult.LastEvaluatedKey)
+
+		pagedResponse := map[string]interface{}{
+			"recipes": pagedResult.Recipes,
+			"nextPK":  nextLastPK,
+			"nextSK":  nextLastSK,
+		}
+
+		return response.Success(pagedResponse)
 	}
 
-	// --- DELETE --- //
 	if req.HTTPMethod == "DELETE" {
 		if recipeID == "" {
 			return response.BadRequest("DELETE requires a recipe ID in the path.")
 		}
-		if userToken.Id == "" {
-			return response.BadRequest("DELETE requires authentication.")
-		}
 
-		err := service.DeleteRecipe(ctx, recipeID, userToken.Id)
+		err := service.DeleteRecipe(ctx, recipeID, userID)
 
 		if err != nil {
 			if strings.Contains(err.Error(), "not found") {
@@ -212,8 +141,8 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 			return response.BadRequest("Failed to delete recipe: " + err.Error())
 		}
 
-		return response.Success(nil)
+		return response.Success("Succesfully deleted recipe")
 	}
 
-	return response.BadRequest("Endpoint does not exist or is not supported with the current path.")
+	return response.BadRequest("Method not supported.")
 }
