@@ -24,7 +24,6 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 	}
 	userID := userToken.Id
 	log.Printf("User: %s (ID: %s) | Method: %s | Path: %s", userToken.Username, userID, req.HTTPMethod, req.Path)
-	log.Printf("Body of req.", req.Body)
 
 	recipeID := req.PathParameters["id"]
 	body := req.Body
