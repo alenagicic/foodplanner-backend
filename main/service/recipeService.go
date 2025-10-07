@@ -56,6 +56,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 
 		err = dynamo.GetAdapter().PutItem(ctx, tagTable, res)
 		if err != nil {
+			log.Printf(tagTable, res)
 			log.Printf("failed posting tag to db, aborting operation")
 			return model.RecipeModel{}, errors.New("failed posting tag to db, aborting operation")
 		}
