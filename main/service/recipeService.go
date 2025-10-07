@@ -23,16 +23,6 @@ var tagTable = "FoodplannerBackend-TagTable"
 // PK = username SK = articleid
 // PK = Tag#Username SK = articleid
 
-type PaginatedRecipes struct {
-	Recipes          []model.RecipeModel
-	LastEvaluatedKey map[string]types.AttributeValue
-}
-
-type TagModel struct {
-	TagUser   string
-	ArticleId string
-}
-
 func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, error) {
 
 	newUUID, err := uuid.NewRandom()
@@ -53,7 +43,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 
 	for _, item := range data.Tag {
 
-		tagmodel := TagModel{
+		tagmodel := model.TagModel{
 			TagUser:   fmt.Sprintf("%s#%s", strings.ToLower(item), data.Username),
 			ArticleId: data.Id,
 		}
@@ -79,7 +69,7 @@ func GetMultipleOnUser(
 	userId string,
 	pageSize int32,
 	exclusiveStartKey map[string]types.AttributeValue,
-) (PaginatedRecipes, error) {
+) (model.PaginatedRecipes, error) {
 
 	keyConditionExpression := "Username = :pkval"
 
@@ -102,16 +92,16 @@ func GetMultipleOnUser(
 	items, lastKey, err := dynamo.GetAdapter().Query(ctx, input)
 	if err != nil {
 		log.Printf("failed to fetch multiple recipes: %v", err)
-		return PaginatedRecipes{}, fmt.Errorf("failed to fetch multiple recipes: %w", err)
+		return model.PaginatedRecipes{}, fmt.Errorf("failed to fetch multiple recipes: %w", err)
 	}
 
 	var recipes []model.RecipeModel
 	err = attributevalue.UnmarshalListOfMaps(items, &recipes)
 	if err != nil {
-		return PaginatedRecipes{}, fmt.Errorf("failed to unmarshal recipes: %w", err)
+		return model.PaginatedRecipes{}, fmt.Errorf("failed to unmarshal recipes: %w", err)
 	}
 
-	return PaginatedRecipes{
+	return model.PaginatedRecipes{
 		Recipes:          recipes,
 		LastEvaluatedKey: lastKey,
 	}, nil
@@ -123,7 +113,7 @@ func GetMultipleOnTagUser(
 	userId string,
 	pageSize int32,
 	exclusiveStartKey map[string]types.AttributeValue,
-) (PaginatedRecipes, error) {
+) (model.PaginatedRecipes, error) {
 
 	tagPartitionKey := fmt.Sprintf("%s#%s", strings.ToLower(tag), userId)
 
@@ -148,7 +138,7 @@ func GetMultipleOnTagUser(
 	tagItems, lastKey, err := dynamo.GetAdapter().Query(ctx, input)
 	if err != nil {
 		log.Printf("failed to fetch tags from tagTable: %v", err)
-		return PaginatedRecipes{}, fmt.Errorf("failed to fetch tags from tagTable: %w", err)
+		return model.PaginatedRecipes{}, fmt.Errorf("failed to fetch tags from tagTable: %w", err)
 	}
 
 	// --------------------------------------------------------------------------------------
@@ -166,7 +156,7 @@ func GetMultipleOnTagUser(
 	}
 
 	if len(keysToGet) == 0 {
-		return PaginatedRecipes{Recipes: []model.RecipeModel{}, LastEvaluatedKey: lastKey}, nil
+		return model.PaginatedRecipes{Recipes: []model.RecipeModel{}, LastEvaluatedKey: lastKey}, nil
 	}
 
 	// --------------------------------------------------------------------------------------
@@ -182,7 +172,7 @@ func GetMultipleOnTagUser(
 	batchResult, err := dynamo.GetAdapter().BatchGetItem(ctx, batchRequest)
 	if err != nil {
 		log.Printf("BatchGetItem failed: %v", err)
-		return PaginatedRecipes{}, fmt.Errorf("failed to fetch full recipes via batch get: %w", err)
+		return model.PaginatedRecipes{}, fmt.Errorf("failed to fetch full recipes via batch get: %w", err)
 	}
 
 	rawRecipes := batchResult[recipeTable]
@@ -190,10 +180,10 @@ func GetMultipleOnTagUser(
 	var recipes []model.RecipeModel
 	err = attributevalue.UnmarshalListOfMaps(rawRecipes, &recipes)
 	if err != nil {
-		return PaginatedRecipes{}, fmt.Errorf("failed to unmarshal recipes after batch get: %w", err)
+		return model.PaginatedRecipes{}, fmt.Errorf("failed to unmarshal recipes after batch get: %w", err)
 	}
 
-	return PaginatedRecipes{
+	return model.PaginatedRecipes{
 		Recipes:          recipes,
 		LastEvaluatedKey: lastKey,
 	}, nil

@@ -24,6 +24,7 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 	}
 	userID := userToken.Id
 	log.Printf("User: %s (ID: %s) | Method: %s | Path: %s", userToken.Username, userID, req.HTTPMethod, req.Path)
+	log.Printf("Body of req.", req.Body)
 
 	recipeID := req.PathParameters["id"]
 	body := req.Body
@@ -88,7 +89,7 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 
 		tagFilter := req.QueryStringParameters["tag"]
 
-		var pagedResult service.PaginatedRecipes
+		var pagedResult model.PaginatedRecipes
 		var fetchErr error
 
 		if tagFilter != "" {
