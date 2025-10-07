@@ -138,6 +138,8 @@ Resources:
             TableName: !Ref UserTable
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TagTable
         - S3CrudPolicy: 
             BucketName: !Ref ImageUploadBucket
         - Statement:
