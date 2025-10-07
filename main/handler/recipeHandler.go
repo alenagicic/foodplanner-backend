@@ -40,18 +40,41 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 
 	serializeLastKey := func(lastKey map[string]types.AttributeValue) (string, string) {
 		nextLastPK, nextLastSK := "", ""
-		if lastKey != nil {
-			if pkAttr, ok := lastKey["Username"]; ok {
+
+		if lastKey == nil {
+			return nextLastPK, nextLastSK
+		}
+
+		if pkAttr, pkOk := lastKey["Username"]; pkOk {
+			if skAttr, skOk := lastKey["Id"]; skOk {
+
 				if pkMember, ok := pkAttr.(*types.AttributeValueMemberS); ok {
 					nextLastPK = pkMember.Value
 				}
-			}
-			if skAttr, ok := lastKey["Id"]; ok {
+
 				if skMember, ok := skAttr.(*types.AttributeValueMemberS); ok {
 					nextLastSK = skMember.Value
 				}
+
+				return nextLastPK, nextLastSK
 			}
 		}
+
+		if pkAttr, pkOk := lastKey["ArticleId"]; pkOk {
+			if skAttr, skOk := lastKey["TagUser"]; skOk {
+
+				if pkMember, ok := pkAttr.(*types.AttributeValueMemberS); ok {
+					nextLastPK = pkMember.Value
+				}
+
+				if skMember, ok := skAttr.(*types.AttributeValueMemberS); ok {
+					nextLastSK = skMember.Value
+				}
+
+				return nextLastPK, nextLastSK
+			}
+		}
+
 		return nextLastPK, nextLastSK
 	}
 
