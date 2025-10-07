@@ -62,7 +62,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 		}
 	}
 
-	return model.RecipeModel{}, nil
+	return data, nil
 }
 
 func GetMultipleOnUser(
