@@ -125,7 +125,7 @@ Resources:
           Stage: "Prod"
       Throttle:
         BurstLimit: 100
-        RateLimit: 50
+        RateLimit: 10
 
   UsagePlanKey:
     Type: AWS::ApiGateway::UsagePlanKey
@@ -267,22 +267,22 @@ Resources:
                 # ---- /presigned ----
         
         # ---- /beautify ----
-        Beautify:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiGateway
-            Path: /beautify
-            Method: ANY
-        BeautifyOptions:
-          Type: Api
-          Properties:
-            RestApiId: !Ref ApiGateway
-            Path: /beautify
-            Method: OPTIONS
-            Auth:
-              ApiKeyRequired: false
+        # Beautify:
+        #   Type: Api
+        #   Properties:
+        #     RestApiId: !Ref ApiGateway
+        #     Path: /beautify
+        #     Method: ANY
+        # BeautifyOptions:
+        #   Type: Api
+        #   Properties:
+        #     RestApiId: !Ref ApiGateway
+        #     Path: /beautify
+        #     Method: OPTIONS
+        #     Auth:
+        #       ApiKeyRequired: false
         
-        # ---- /recipe/suggestions ----
+        # ---- /tag/suggestions ----
         Suggestions:
           Type: Api
           Properties:
