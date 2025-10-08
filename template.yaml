@@ -68,9 +68,6 @@ Resources:
               KeyType: RANGE
           Projection:
             ProjectionType: KEYS_ONLY
-          ProvisionedThroughput:
-            ReadCapacityUnits: 5
-            WriteCapacityUnits: 5
 
   # -----------------------------------------------------------
   # S3 BUCKET FOR IMAGE UPLOADS (CORS remains)
@@ -284,10 +281,8 @@ Resources:
             Method: OPTIONS
             Auth:
               ApiKeyRequired: false
-
-           # ---- /beautify ----
         
-        # ---- /recipe/suggestions
+        # ---- /recipe/suggestions ----
         Suggestions:
           Type: Api
           Properties:
