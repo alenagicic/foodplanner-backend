@@ -27,6 +27,10 @@ func mainHandler(ctx context.Context, req events.APIGatewayProxyRequest) (events
 		return handler.RecipeHandler(ctx, req)
 	}
 
+	if strings.HasPrefix(path, "/tag/suggestions") {
+		return handler.TagSuggestionHandler(ctx, req)
+	}
+
 	if strings.HasPrefix(path, "/auth") {
 		return handler.AuthHandler(ctx, req)
 	}

@@ -20,9 +20,6 @@ import (
 var recipeTable = "FoodplannerBackend-RecipeTable"
 var tagTable = "FoodplannerBackend-TagTable"
 
-// PK = username SK = articleid
-// PK = Tag#Username SK = articleid
-
 func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, error) {
 
 	newUUID, err := uuid.NewRandom()
@@ -42,10 +39,14 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 	}
 
 	for _, item := range data.Tag {
-
+		tag := strings.ToLower(item)
+		
 		tagmodel := model.TagModel{
-			TagUser:   fmt.Sprintf("%s#%s", strings.ToLower(item), data.Username),
+			TagUser:   fmt.Sprintf("%s#%s", tag, data.Username),
 			ArticleId: data.Id,
+			// New attributes for the GSI (UserTagIndex)
+			GsiPk:     data.Username, 
+			GsiSk:     tag,
 		}
 
 		res, err := attributevalue.MarshalMap(tagmodel)
@@ -56,8 +57,7 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 
 		err = dynamo.GetAdapter().PutItem(ctx, tagTable, res)
 		if err != nil {
-			log.Printf(tagTable, res)
-			log.Printf("failed posting tag to db, aborting operation")
+			log.Printf("failed posting tag to db, aborting operation: %v", err)
 			return model.RecipeModel{}, errors.New("failed posting tag to db, aborting operation")
 		}
 	}
@@ -142,10 +142,6 @@ func GetMultipleOnTagUser(
 		return model.PaginatedRecipes{}, fmt.Errorf("failed to fetch tags from tagTable: %w", err)
 	}
 
-	// --------------------------------------------------------------------------------------
-	// TWO-STEP FETCH: 1. Get Article IDs from tagTable
-	// --------------------------------------------------------------------------------------
-
 	var keysToGet []map[string]types.AttributeValue
 	for _, item := range tagItems {
 		if articleIDAttr, ok := item["ArticleId"]; ok {
@@ -159,10 +155,6 @@ func GetMultipleOnTagUser(
 	if len(keysToGet) == 0 {
 		return model.PaginatedRecipes{Recipes: []model.RecipeModel{}, LastEvaluatedKey: lastKey}, nil
 	}
-
-	// --------------------------------------------------------------------------------------
-	// TWO-STEP FETCH: 2. BatchGetItem the full recipes
-	// --------------------------------------------------------------------------------------
 
 	batchRequest := map[string]types.KeysAndAttributes{
 		recipeTable: {
@@ -247,6 +239,58 @@ func getRecipeTagsBeforeDelete(ctx context.Context, id string, username string) 
 	}
 
 	return recipe, nil
+}
+
+// GetTagSuggestions retrieves a list of unique tags used by a user that start with the given prefix.
+// It relies on the 'UserTagIndex' GSI with GsiPk=UserId and GsiSk=Tag.
+func GetTagSuggestions(
+	ctx context.Context,
+	userId string,
+	tagPrefix string,
+) ([]string, error) {
+
+	const GsiName = "UserTagIndex"
+
+	keyConditionExpression := "GsiPk = :pkval AND begins_with(GsiSk, :skval)"
+	
+	expressionAttributeValues := map[string]types.AttributeValue{
+		":pkval": &types.AttributeValueMemberS{Value: userId},
+		":skval": &types.AttributeValueMemberS{Value: strings.ToLower(tagPrefix)},
+	}
+
+	input := &dynamodb.QueryInput{
+		TableName:                 aws.String(tagTable),
+		IndexName:                 aws.String(GsiName), 
+		KeyConditionExpression:    aws.String(keyConditionExpression),
+		ExpressionAttributeValues: expressionAttributeValues,
+		ProjectionExpression:      aws.String("GsiSk"), 
+		Limit:                     aws.Int32(20), 
+	}
+
+	items, _, err := dynamo.GetAdapter().Query(ctx, input)
+	if err != nil {
+		log.Printf("failed to fetch tag suggestions: %v", err)
+		return nil, fmt.Errorf("failed to fetch tag suggestions: %w", err)
+	}
+
+	var rawTags []struct {
+		Tag string `dynamodbav:"GsiSk"`
+	}
+	err = attributevalue.UnmarshalListOfMaps(items, &rawTags)
+	if err != nil {
+		return nil, fmt.Errorf("failed to unmarshal tag suggestions: %w", err)
+	}
+
+	uniqueTags := make(map[string]bool)
+	var suggestions []string
+	for _, item := range rawTags {
+		if !uniqueTags[item.Tag] {
+			uniqueTags[item.Tag] = true
+			suggestions = append(suggestions, item.Tag)
+		}
+	}
+
+	return suggestions, nil
 }
 
 func GetTodayDateString() string {

@@ -7,7 +7,7 @@ import (
 	"main/main/model"
 	"main/main/response"
 	"main/main/service"
-	"net/url" // Added for URL decoding
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -17,7 +17,6 @@ import (
 
 const DefaultLimit = 10
 
-// Safely decodes a query parameter value (e.g., handles %23 -> #)
 func decodeQueryParam(val string) string {
 	decodedVal, err := url.QueryUnescape(val)
 	if err != nil {
@@ -39,8 +38,6 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 	recipeID := req.PathParameters["id"]
 	body := req.Body
 
-	// Removed parsePaginationKey - logic is now dynamic inside the GET block
-
 	serializeLastKey := func(lastKey map[string]types.AttributeValue) (string, string) {
 		nextLastPK, nextLastSK := "", ""
 
@@ -48,7 +45,6 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 			return nextLastPK, nextLastSK
 		}
 
-		// Main Table Keys (PK: Username, SK: Id)
 		if pkAttr, pkOk := lastKey["Username"]; pkOk {
 			if skAttr, skOk := lastKey["Id"]; skOk {
 
@@ -64,7 +60,6 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 			}
 		}
 
-		// Tag Table Keys (PK: ArticleId, SK: TagUser)
 		if pkAttr, pkOk := lastKey["ArticleId"]; pkOk {
 			if skAttr, skOk := lastKey["TagUser"]; skOk {
 
@@ -110,25 +105,19 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 			}
 		}
 
-		// 1. Decode query parameters for safety
 		lastPK := decodeQueryParam(req.QueryStringParameters["lastPK"])
 		lastSK := decodeQueryParam(req.QueryStringParameters["lastSK"])
 		tagFilter := decodeQueryParam(req.QueryStringParameters["tag"])
 
 		var exclusiveStartKey map[string]types.AttributeValue
 
-		// 2. Conditionally build the ExclusiveStartKey with correct attribute names
 		if lastPK != "" && lastSK != "" {
 			if tagFilter != "" {
-				// CASE A: Tagged Query (Querying TagTable)
-				// Keys are ArticleId (PK) and TagUser (SK)
 				exclusiveStartKey = map[string]types.AttributeValue{
 					"ArticleId": &types.AttributeValueMemberS{Value: lastPK},
 					"TagUser":   &types.AttributeValueMemberS{Value: lastSK},
 				}
 			} else {
-				// CASE B: General User Query (Querying RecipeTable)
-				// Keys are Username (PK) and Id (SK)
 				exclusiveStartKey = map[string]types.AttributeValue{
 					"Username": &types.AttributeValueMemberS{Value: lastPK},
 					"Id":       &types.AttributeValueMemberS{Value: lastSK},
@@ -146,7 +135,7 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 				tagFilter,
 				userID,
 				int32(limit),
-				exclusiveStartKey, // Uses TagTable keys
+				exclusiveStartKey,
 			)
 			if fetchErr != nil {
 				return response.BadRequest("Failed to fetch recipes by tag: " + fetchErr.Error())
@@ -157,7 +146,7 @@ func RecipeHandler(ctx context.Context, req events.APIGatewayProxyRequest) (even
 				ctx,
 				userID,
 				int32(limit),
-				exclusiveStartKey, // Uses RecipeTable keys
+				exclusiveStartKey,
 			)
 			if fetchErr != nil {
 				return response.BadRequest("Failed to fetch all user recipes: " + fetchErr.Error())

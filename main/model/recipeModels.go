@@ -18,6 +18,8 @@ type PaginatedRecipes struct {
 }
 
 type TagModel struct {
-	TagUser   string `json:"TagUser" dynamodbav:"TagUser"`
-	ArticleId string `json:"ArticleId" dynamodbav:"ArticleId"`
+	TagUser   string `dynamodbav:"TagUser"`
+	ArticleId string `dynamodbav:"ArticleId"`
+	GsiPk     string `dynamodbav:"GsiPk"`
+	GsiSk     string `dynamodbav:"GsiSk"`
 }

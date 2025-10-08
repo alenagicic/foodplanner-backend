@@ -49,12 +49,28 @@ Resources:
           AttributeType: S
         - AttributeName: ArticleId
           AttributeType: S
+        - AttributeName: GsiPk
+          AttributeType: S
+        - AttributeName: GsiSk
+          AttributeType: S
       KeySchema:
         - AttributeName: TagUser
           KeyType: HASH
         - AttributeName: ArticleId
           KeyType: RANGE
       BillingMode: PAY_PER_REQUEST
+      GlobalSecondaryIndexes:
+        - IndexName: UserTagIndex
+          KeySchema:
+            - AttributeName: GsiPk
+              KeyType: HASH
+            - AttributeName: GsiSk
+              KeyType: RANGE
+          Projection:
+            ProjectionType: KEYS_ONLY
+          ProvisionedThroughput:
+            ReadCapacityUnits: 5
+            WriteCapacityUnits: 5
 
   # -----------------------------------------------------------
   # S3 BUCKET FOR IMAGE UPLOADS (CORS remains)
@@ -265,6 +281,24 @@ Resources:
           Properties:
             RestApiId: !Ref ApiGateway
             Path: /beautify
+            Method: OPTIONS
+            Auth:
+              ApiKeyRequired: false
+
+           # ---- /beautify ----
+        
+        # ---- /recipe/suggestions
+        Suggestions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /tag/suggestions
+            Method: ANY
+        SuggestionsOptions:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /tag/suggestions
             Method: OPTIONS
             Auth:
               ApiKeyRequired: false
