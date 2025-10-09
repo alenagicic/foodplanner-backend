@@ -40,13 +40,13 @@ func AddRecipe(ctx context.Context, data model.RecipeModel) (model.RecipeModel, 
 
 	for _, item := range data.Tag {
 		tag := strings.ToLower(item)
-		
+
 		tagmodel := model.TagModel{
 			TagUser:   fmt.Sprintf("%s#%s", tag, data.Username),
 			ArticleId: data.Id,
 			// New attributes for the GSI (UserTagIndex)
-			GsiPk:     data.Username, 
-			GsiSk:     tag,
+			GsiPk: data.Username,
+			GsiSk: tag,
 		}
 
 		res, err := attributevalue.MarshalMap(tagmodel)
@@ -188,6 +188,10 @@ func DeleteRecipe(ctx context.Context, id string, username string) error {
 		"Id":       &types.AttributeValueMemberS{Value: id},
 	}
 
+	log.Printf("articleId: %s", id)
+	log.Printf("username: %s", username)
+	log.Printf("recipeTable: %s", recipeTable)
+
 	err := dynamo.GetAdapter().DeleteItem(ctx, recipeTable, recipeKey)
 	if err != nil {
 		log.Printf("failed to delete recipe %s from recipeTable: %v", id, err)
@@ -252,7 +256,7 @@ func GetTagSuggestions(
 	const GsiName = "UserTagIndex"
 
 	keyConditionExpression := "GsiPk = :pkval AND begins_with(GsiSk, :skval)"
-	
+
 	expressionAttributeValues := map[string]types.AttributeValue{
 		":pkval": &types.AttributeValueMemberS{Value: userId},
 		":skval": &types.AttributeValueMemberS{Value: strings.ToLower(tagPrefix)},
@@ -260,11 +264,11 @@ func GetTagSuggestions(
 
 	input := &dynamodb.QueryInput{
 		TableName:                 aws.String(tagTable),
-		IndexName:                 aws.String(GsiName), 
+		IndexName:                 aws.String(GsiName),
 		KeyConditionExpression:    aws.String(keyConditionExpression),
 		ExpressionAttributeValues: expressionAttributeValues,
-		ProjectionExpression:      aws.String("GsiSk"), 
-		Limit:                     aws.Int32(20), 
+		ProjectionExpression:      aws.String("GsiSk"),
+		Limit:                     aws.Int32(20),
 	}
 
 	items, _, err := dynamo.GetAdapter().Query(ctx, input)
