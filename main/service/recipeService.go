@@ -182,40 +182,42 @@ func GetMultipleOnTagUser(
 	}, nil
 }
 
+
 func DeleteRecipe(ctx context.Context, id string, username string) error {
-	recipeKey := map[string]types.AttributeValue{
-		"Username": &types.AttributeValueMemberS{Value: username},
-		"Id":       &types.AttributeValueMemberS{Value: id},
-	}
-
-	log.Printf("articleId: %s", id)
-	log.Printf("username: %s", username)
-	log.Printf("recipeTable: %s", recipeTable)
-
-	err := dynamo.GetAdapter().DeleteItem(ctx, recipeTable, recipeKey)
-	if err != nil {
-		log.Printf("failed to delete recipe %s from recipeTable: %v", id, err)
-		return fmt.Errorf("failed to delete main recipe: %w", err)
-	}
-
+	
 	recipeItem, err := getRecipeTagsBeforeDelete(ctx, id, username)
 	if err != nil {
-		log.Printf("Warning: Could not fetch tags for recipe %s, continuing with deletion attempt: %v", id, err)
-		return nil
+		if strings.Contains(err.Error(), "recipe not found") {
+			return nil
+		}
+		return err
 	}
 
 	for _, tag := range recipeItem.Tag {
 		tagUserPK := fmt.Sprintf("%s#%s", strings.ToLower(tag), username)
 
 		tagKey := map[string]types.AttributeValue{
-			"TagUser":   &types.AttributeValueMemberS{Value: tagUserPK},
+			"TagUser": &types.AttributeValueMemberS{Value: tagUserPK},
 			"ArticleId": &types.AttributeValueMemberS{Value: id},
 		}
 
 		err = dynamo.GetAdapter().DeleteItem(ctx, tagTable, tagKey)
 		if err != nil {
-			log.Printf("Warning: Failed to delete tag entry for tag %s (recipe %s): %v", tag, id, err)
+			log.Printf("Failed to delete tag entry for tag %s (recipe %s): %v", tag, id, err)
 		}
+	}
+
+	recipeKey := map[string]types.AttributeValue{
+		"Username": &types.AttributeValueMemberS{Value: username},
+		"Id": &types.AttributeValueMemberS{Value: id},
+	}
+
+	log.Printf("Attempting to delete recipe item with ID: %s for user: %s", id, username)
+
+	err = dynamo.GetAdapter().DeleteItem(ctx, recipeTable, recipeKey)
+	if err != nil {
+		log.Printf("Failed to delete recipe %s from recipeTable: %v", id, err)
+		return fmt.Errorf("failed to delete main recipe: %w", err)
 	}
 
 	return nil
