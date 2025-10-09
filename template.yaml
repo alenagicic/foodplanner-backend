@@ -88,7 +88,6 @@ Resources:
               - HEAD
             AllowedOrigins:
               - 'http://localhost:5173'
-              - 'https://alenagicic.github.io'
               - 'https://www.matabas.se'
               - 'https://matabas.se'
             ExposedHeaders:
