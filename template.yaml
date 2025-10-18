@@ -90,7 +90,7 @@ Resources:
               - 'http://localhost:5173'
               - 'https://www.matabas.se'
               - 'https://matabas.se'
-              - 'http://matabas-frontend.s3-website.eu-north-1.amazonaws.com'
+              - 'http://foodplanner-frontend.s3-website.eu-north-1.amazonaws.com'
             ExposedHeaders:
               - ETag
             MaxAge: '3000'
